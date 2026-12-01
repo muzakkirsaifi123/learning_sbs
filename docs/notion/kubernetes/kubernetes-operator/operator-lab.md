@@ -10,11 +10,11 @@ phase, verify it works, then move to the next.
 
 ---
 
-## PHASE 1 — Environment & Project Scaffolding
+## PHASE 1—Environment & Project Scaffolding
 
 ### Goal
 Get Kubebuilder installed, a cluster running, and an empty operator
-project skeleton generated — nothing app-specific yet.
+project skeleton generated—nothing app-specific yet.
 
 ### Commands
 ```bash
@@ -51,12 +51,12 @@ go mod init github.com/yourname/myapp-operator
 **What this does:** creates your project folder and initializes a Go
 module. The module path (`github.com/yourname/myapp-operator`)
 becomes the import prefix for every package you write—it does
-You do **not** need to be a real, pushed repo to work locally, but keep it
+You do **not** need to be a real, pushed repo to work locally, but keep it.
 consistent because you'll reference it later in imports.
 ```bash
 kubebuilder init --domain example.com --repo github.com/yourname/myapp-operator
 ```
-**What this does—the important one:** this is the actual scaffold
+**What this does—the important one:** this is the actual scaffold.
 step. It generates:
 | File/Dir | Purpose |
 | --- | --- |
@@ -494,7 +494,7 @@ minikube stop
 | `config/rbac/role.yaml` | 3 (generated) | Permissions derived from `+kubebuilder:rbac` markers |
 | `config/samples/*.yaml` | 5 | A sample CR instance you apply to test |
 
-If you want, next step could be adding a **finalizer** (for cleanup).
+If you want, the next step could be adding a **finalizer** (for cleanup).
 logic that must run *before* deletion, unlike the automatic
 owner-reference GC used here) or wiring up `envtest` for proper Go
 unit tests on the reconciler instead of manual `kubectl` testing.

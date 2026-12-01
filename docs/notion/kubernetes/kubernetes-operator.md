@@ -1,6 +1,6 @@
 # Kubernetes Operator
 
-Operator is nothing. It is just the enhancement of the Kubernetes feature; for example, if something is not managed by Kubernetes, then you can add an operator to manage that form through Kubernetes. As you can see, Crossplane uses the controller for Kubernetes to create the infra over AWS because Kubernetes is famous for its controllers, meaning I fetch the drift and remove the drift fast. This means it reconciles any drift that happens as soon as possible, and the infra is always in sync. The same concept is used in the operator, like you can use the operator to manage the MongoDB and PostgreSQL creation and many others you can manage from this.
+The operator is nothing. It is just the enhancement of the Kubernetes feature; for example, if something is not managed by Kubernetes, then you can add an operator to manage that form through Kubernetes. As we know, Crossplane uses the controller of Kubernetes to create the infra over AWS because Kubernetes is famous for its controllers, meaning it fetches the drift and removes the drift fast. This means it reconciles any drift that happens as soon as possible, and the infrastructure is always in sync. The same concept is used in the operator, like you can use the operator to manage the MongoDB and PostgreSQL creation, and many others you can manage from this.
 **For example, i**f you want to create a PostgreSQL DB and its user, then you need to log in to the cluster, then create a DB in it, and then grant user rights. This is the flow {RDS cluster in AWS}, but if you want this form to be applied through YAML, like a Kubernetes manifest deployment, then you need to create the operator for that use simply, and you just apply the YAML, and the user DB or user will be created there in the RDS cluster.
 
 ## **1. First: What is a Kubernetes Operator?**
@@ -13,7 +13,7 @@ Normally, Kubernetes knows how to manage things like the following:
 - ConfigMaps
 - Secrets
 But Kubernetes does **not automatically know how to manage MongoDB Atlas users, databases, clusters, projects, etc.**
-That's where an Operator comes in.
+That's where an operator comes in.
 Think about it this way:
 ```text
 Kubernetes
