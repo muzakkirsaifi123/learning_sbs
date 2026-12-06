@@ -1,0 +1,5 @@
+nav:
+  - index.md
+  - tags.md
+  - Self: self
+  - Notion: notion
