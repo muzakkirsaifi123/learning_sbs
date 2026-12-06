@@ -1244,6 +1244,84 @@ html {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   HIGH CONTRAST MODE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body.high-contrast {
+  --md-default-bg-color: #000000 !important;
+  --md-default-fg-color: #ffffff !important;
+  --md-accent-fg-color: #00ffff !important;
+}
+
+body.high-contrast .md-typeset a {
+  color: #ffff00 !important;
+}
+
+body.high-contrast .md-header,
+body.high-contrast .md-tabs,
+body.high-contrast .md-footer {
+  background: #000000 !important;
+  border-color: #ffffff !important;
+}
+
+body.high-contrast code {
+  background: #1a1a1a !important;
+  border-color: #ffffff !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS HINT
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.shortcuts-hint {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  background: var(--md-default-bg-color);
+  border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+  border-radius: var(--mz-radius-md);
+  padding: 1rem 1.25rem;
+  font-size: 0.8rem;
+  color: var(--md-default-fg-color--light);
+  box-shadow: var(--mz-shadow-lg);
+  z-index: 1000;
+  opacity: 0;
+  transform: translateY(20px);
+  transition: all var(--mz-transition-normal);
+  pointer-events: none;
+  line-height: 1.8;
+}
+
+.shortcuts-hint.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.shortcuts-hint kbd {
+  background: var(--md-default-bg-color--light);
+  border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+  border-radius: 4px;
+  padding: 0.15em 0.4em;
+  font-size: 0.85em;
+  font-family: inherit;
+  margin: 0 0.2em;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TEXT HIGHLIGHT (User Marks)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.md-typeset mark,
+.user-highlight {
+  background: linear-gradient(120deg, rgba(255, 213, 79, 0.4) 0%, rgba(255, 193, 7, 0.4) 100%);
+  padding: 0.1em 0.2em;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    ANIMATIONS
    ═══════════════════════════════════════════════════════════════════════════ */
 
