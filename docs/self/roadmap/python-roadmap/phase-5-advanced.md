@@ -1744,3 +1744,1187 @@ You've completed the Python learning roadmap. You now have the knowledge to:
 | `sbcp-platform-utils/sbcp_platform_utils/helm/helm_api.py` | class `HelmApi` | Helm CLI wrapper |
 | `env-config/tests/validate_inventory.py` | tests | Inventory validation tests |
 | `tools/sbcp-env-setup/test/` | directory | Test organization example |
+
+
+---
+
+# 🎓 BEGINNER / INTERMEDIATE / ADVANCED EXAMPLES
+
+The following sections provide three levels of examples for each topic covered in Phase 5. This allows you to progressively deepen your understanding without searching the internet.
+
+---
+
+## Pytest Testing - Three Level Examples
+
+### 🟢 Beginner Level - Basic Tests
+
+```python
+# WHAT IS PYTEST?
+# pytest is Python's most popular testing framework
+# It makes writing and running tests easy
+
+# TEST FILE: test_calculator.py
+# Test files must start with "test_" or end with "_test.py"
+
+# Simple function to test
+def add(a, b):
+    return a + b
+
+def subtract(a, b):
+    return a - b
+
+# BASIC TESTS
+# Test functions must start with "test_"
+
+def test_add():
+    """Test addition."""
+    assert add(2, 3) == 5
+    assert add(-1, 1) == 0
+    assert add(0, 0) == 0
+
+def test_subtract():
+    """Test subtraction."""
+    assert subtract(5, 3) == 2
+    assert subtract(1, 1) == 0
+
+# RUN TESTS
+# From command line:
+# pytest                    # Run all tests
+# pytest test_calculator.py # Run specific file
+# pytest -v                 # Verbose output
+# pytest -v test_calculator.py::test_add  # Run specific test
+
+# TESTING EXCEPTIONS
+def divide(a, b):
+    if b == 0:
+        raise ValueError("Cannot divide by zero")
+    return a / b
+
+import pytest
+
+def test_divide_by_zero():
+    """Test that division by zero raises ValueError."""
+    with pytest.raises(ValueError):
+        divide(10, 0)
+    
+    # Check the error message
+    with pytest.raises(ValueError, match="Cannot divide by zero"):
+        divide(10, 0)
+
+# TESTING MULTIPLE VALUES
+def test_add_multiple():
+    """Test add with multiple inputs."""
+    test_cases = [
+        (1, 2, 3),
+        (-1, 1, 0),
+        (0, 0, 0),
+        (100, 200, 300),
+    ]
+    
+    for a, b, expected in test_cases:
+        assert add(a, b) == expected
+
+# ORGANIZING TESTS IN CLASSES
+class TestCalculator:
+    """Group related tests in a class."""
+    
+    def test_add(self):
+        assert add(2, 3) == 5
+    
+    def test_subtract(self):
+        assert subtract(5, 3) == 2
+    
+    def test_divide(self):
+        assert divide(10, 2) == 5
+```
+
+### 🟡 Intermediate Level - Fixtures and Parametrization
+
+```python
+import pytest
+from pathlib import Path
+from typing import Dict, List
+
+# FIXTURES - Setup/teardown for tests
+# Fixtures provide test data or resources
+
+@pytest.fixture
+def sample_config() -> Dict:
+    """Fixture that provides sample config."""
+    return {
+        'name': 'nginx',
+        'version': '1.25.0',
+        'replicas': 3
+    }
+
+def test_config_name(sample_config):
+    """Test using the sample_config fixture."""
+    # sample_config is automatically injected
+    assert sample_config['name'] == 'nginx'
+
+def test_config_replicas(sample_config):
+    """Another test using same fixture."""
+    assert sample_config['replicas'] == 3
+
+# FIXTURE WITH TEARDOWN (yield)
+@pytest.fixture
+def temp_file(tmp_path):
+    """Create temp file, cleanup after test."""
+    # Setup
+    file_path = tmp_path / "test_config.yml"
+    file_path.write_text("name: test")
+    
+    yield file_path  # Test runs here
+    
+    # Teardown (runs after test, even if test fails)
+    if file_path.exists():
+        file_path.unlink()
+
+def test_read_temp_file(temp_file):
+    """Test using temp file."""
+    content = temp_file.read_text()
+    assert "name: test" in content
+
+# FIXTURE SCOPES
+@pytest.fixture(scope="function")  # Default - runs for each test
+def function_fixture():
+    return "function"
+
+@pytest.fixture(scope="class")  # Runs once per test class
+def class_fixture():
+    return "class"
+
+@pytest.fixture(scope="module")  # Runs once per module
+def module_fixture():
+    return "module"
+
+@pytest.fixture(scope="session")  # Runs once per test session
+def session_fixture():
+    return "session"
+
+# PARAMETRIZATION - Run test with multiple inputs
+@pytest.mark.parametrize("a, b, expected", [
+    (1, 2, 3),
+    (-1, 1, 0),
+    (0, 0, 0),
+    (100, 200, 300),
+])
+def test_add_parametrized(a, b, expected):
+    """Test add with multiple parameter sets."""
+    assert add(a, b) == expected
+
+# PARAMETRIZE WITH IDS
+@pytest.mark.parametrize("input_str, expected", [
+    ("nginx", True),
+    ("", False),
+    (None, False),
+], ids=["valid_name", "empty_string", "none_value"])
+def test_is_valid_name(input_str, expected):
+    """Test with named parameter sets."""
+    result = bool(input_str)
+    assert result == expected
+
+# MARKERS - Skip, xfail, custom marks
+@pytest.mark.skip(reason="Not implemented yet")
+def test_future_feature():
+    pass
+
+@pytest.mark.skipif(True, reason="Only run in CI")
+def test_ci_only():
+    pass
+
+@pytest.mark.xfail(reason="Known bug #123")
+def test_known_bug():
+    assert False  # Expected to fail
+
+# Custom marker (register in pytest.ini or pyproject.toml)
+@pytest.mark.slow
+def test_slow_operation():
+    """Slow test - run with: pytest -m slow"""
+    import time
+    time.sleep(1)
+
+# CONFTEST.PY - Shared fixtures
+# Create conftest.py in your test directory
+# Fixtures defined there are available to all tests in that directory
+
+# conftest.py:
+"""
+import pytest
+
+@pytest.fixture
+def shared_fixture():
+    return "shared data"
+
+@pytest.fixture(autouse=True)  # Runs for every test automatically
+def setup_logging():
+    import logging
+    logging.basicConfig(level=logging.DEBUG)
+"""
+
+# TESTING OUTPUT (capsys fixture)
+def test_print_output(capsys):
+    """Test what a function prints."""
+    print("Hello, World!")
+    
+    captured = capsys.readouterr()
+    assert captured.out == "Hello, World!\n"
+
+# TESTING LOGGING (caplog fixture)
+import logging
+
+def test_logging(caplog):
+    """Test log messages."""
+    logger = logging.getLogger(__name__)
+    
+    with caplog.at_level(logging.INFO):
+        logger.info("Test message")
+    
+    assert "Test message" in caplog.text
+```
+
+### 🔴 Advanced Level - Mocking and Production Test Patterns
+
+```python
+import pytest
+from unittest.mock import Mock, MagicMock, patch, PropertyMock
+from typing import Dict, Any, List
+from dataclasses import dataclass
+import json
+
+# BASIC MOCKING
+
+def test_mock_basics():
+    """Basic mock usage."""
+    # Create a mock
+    mock = Mock()
+    
+    # Configure return value
+    mock.some_method.return_value = 42
+    assert mock.some_method() == 42
+    
+    # Configure side effect (exception)
+    mock.failing_method.side_effect = ValueError("Error!")
+    with pytest.raises(ValueError):
+        mock.failing_method()
+    
+    # Configure side effect (callable)
+    mock.double.side_effect = lambda x: x * 2
+    assert mock.double(5) == 10
+
+# PATCHING WITH PYTEST-MOCK
+
+def test_with_mocker(mocker):
+    """Use mocker fixture from pytest-mock."""
+    # Patch a module-level function
+    mock_open = mocker.patch('builtins.open')
+    mock_open.return_value.__enter__.return_value.read.return_value = "file content"
+    
+    with open('any_file.txt') as f:
+        content = f.read()
+    
+    assert content == "file content"
+
+# PATCHING THE RIGHT LOCATION
+
+# If your code has: from module import function
+# You patch where it's USED, not where it's defined
+
+# module_a.py:
+# def get_data():
+#     return "real data"
+
+# module_b.py:
+# from module_a import get_data
+# def process():
+#     return get_data()
+
+def test_patch_location(mocker):
+    """Patch where the function is used."""
+    # Wrong: mocker.patch('module_a.get_data')
+    # Right: mocker.patch('module_b.get_data')
+    pass
+
+# MOCK ASSERTIONS
+
+def test_mock_assertions():
+    """Check how mock was called."""
+    mock = Mock()
+    
+    # Call the mock
+    mock.method(1, 2, key='value')
+    mock.method(3, 4)
+    
+    # Assertions
+    mock.method.assert_called()                # Was called at least once
+    mock.method.assert_called_once()           # Fails! Called twice
+    mock.method.assert_called_with(3, 4)       # Last call args
+    mock.method.assert_any_call(1, 2, key='value')  # Any call had these args
+    
+    # Check call count
+    assert mock.method.call_count == 2
+    
+    # Check all calls
+    from unittest.mock import call
+    mock.method.assert_has_calls([
+        call(1, 2, key='value'),
+        call(3, 4)
+    ])
+
+# SPEC AND AUTOSPEC
+
+class RealService:
+    def fetch_data(self, item_id: int) -> Dict:
+        pass
+    
+    def save_data(self, data: Dict) -> bool:
+        pass
+
+def test_with_spec():
+    """Mock with spec catches typos."""
+    mock = Mock(spec=RealService)
+    
+    mock.fetch_data.return_value = {'id': 1}
+    assert mock.fetch_data(1) == {'id': 1}
+    
+    # This would fail - method doesn't exist on RealService:
+    # mock.fetch_dat(1)  # AttributeError!
+
+def test_with_autospec(mocker):
+    """Autospec also checks argument signatures."""
+    mock = mocker.create_autospec(RealService)
+    
+    mock.fetch_data.return_value = {'id': 1}
+    
+    # This works
+    mock.fetch_data(1)
+    
+    # This would fail - wrong number of args:
+    # mock.fetch_data(1, 2, 3)  # TypeError!
+
+# MOCKING CLASSES
+
+class DatabaseClient:
+    def __init__(self, connection_string: str):
+        self.connection_string = connection_string
+    
+    def query(self, sql: str) -> List[Dict]:
+        # Real database query
+        pass
+
+def test_mock_class(mocker):
+    """Mock a class."""
+    # Patch the class itself
+    MockClient = mocker.patch('__main__.DatabaseClient')
+    
+    # Configure the instance that will be created
+    mock_instance = MockClient.return_value
+    mock_instance.query.return_value = [{'id': 1}]
+    
+    # Code that creates the client
+    client = DatabaseClient("postgresql://...")
+    result = client.query("SELECT * FROM users")
+    
+    assert result == [{'id': 1}]
+    mock_instance.query.assert_called_once_with("SELECT * FROM users")
+
+# MOCKING PROPERTIES
+
+class Config:
+    @property
+    def environment(self) -> str:
+        return "production"
+
+def test_mock_property(mocker):
+    """Mock a property."""
+    mocker.patch.object(
+        Config,
+        'environment',
+        new_callable=PropertyMock,
+        return_value='testing'
+    )
+    
+    config = Config()
+    assert config.environment == 'testing'
+
+# MOCKING CONTEXT MANAGERS
+
+def test_mock_context_manager(mocker):
+    """Mock a context manager."""
+    mock_open = mocker.patch('builtins.open')
+    mock_file = MagicMock()
+    mock_file.read.return_value = '{"key": "value"}'
+    mock_open.return_value.__enter__.return_value = mock_file
+    
+    with open('config.json') as f:
+        data = json.loads(f.read())
+    
+    assert data == {'key': 'value'}
+
+# MOCKING BOTO3
+
+def test_mock_boto3(mocker):
+    """Mock AWS boto3 client."""
+    # Mock the client
+    mock_s3 = mocker.patch('boto3.client')
+    mock_client = mock_s3.return_value
+    
+    # Configure responses
+    mock_client.list_buckets.return_value = {
+        'Buckets': [{'Name': 'test-bucket'}]
+    }
+    
+    mock_client.get_object.return_value = {
+        'Body': MagicMock(read=lambda: b'{"data": "test"}')
+    }
+    
+    # Test your code that uses boto3
+    import boto3
+    client = boto3.client('s3')
+    buckets = client.list_buckets()
+    
+    assert len(buckets['Buckets']) == 1
+
+# MOCKING KUBERNETES CLIENT
+
+def test_mock_kubernetes(mocker):
+    """Mock Kubernetes client."""
+    # Mock config loading
+    mocker.patch('kubernetes.config.load_kube_config')
+    
+    # Mock the API
+    mock_api = mocker.patch('kubernetes.client.CoreV1Api')
+    mock_instance = mock_api.return_value
+    
+    # Configure pod list response
+    mock_pod = MagicMock()
+    mock_pod.metadata.name = 'nginx-pod'
+    mock_pod.status.phase = 'Running'
+    
+    mock_instance.list_namespaced_pod.return_value.items = [mock_pod]
+
+# FIXTURE FACTORIES
+
+@pytest.fixture
+def make_config():
+    """Factory fixture for creating configs."""
+    def _make_config(name: str = 'default', **overrides) -> Dict:
+        config = {
+            'name': name,
+            'version': '1.0.0',
+            'replicas': 1,
+        }
+        config.update(overrides)
+        return config
+    
+    return _make_config
+
+def test_with_factory(make_config):
+    """Use factory fixture."""
+    config1 = make_config('nginx', replicas=3)
+    config2 = make_config('redis', version='7.0')
+    
+    assert config1['name'] == 'nginx'
+    assert config1['replicas'] == 3
+    assert config2['version'] == '7.0'
+
+# ASYNC TEST SUPPORT
+
+import asyncio
+
+@pytest.fixture
+def event_loop():
+    """Create event loop for async tests."""
+    loop = asyncio.new_event_loop()
+    yield loop
+    loop.close()
+
+@pytest.mark.asyncio
+async def test_async_function():
+    """Test async code."""
+    async def async_add(a, b):
+        await asyncio.sleep(0.1)
+        return a + b
+    
+    result = await async_add(2, 3)
+    assert result == 5
+
+# TEST COVERAGE
+# Run with: pytest --cov=mymodule --cov-report=html
+# View report in htmlcov/index.html
+```
+
+---
+
+## Custom Ansible Modules - Three Level Examples
+
+### 🟢 Beginner Level - Basic Module Structure
+
+```python
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
+
+# ANSIBLE MODULE: library/my_module.py
+
+# DOCUMENTATION - Required for ansible-doc
+DOCUMENTATION = '''
+---
+module: my_module
+short_description: A simple example module
+description:
+    - This module demonstrates basic Ansible module structure
+    - It creates a file with specified content
+version_added: "1.0"
+author: "Your Name"
+options:
+    path:
+        description:
+            - Path to the file to create
+        required: true
+        type: str
+    content:
+        description:
+            - Content to write to the file
+        required: false
+        type: str
+        default: ""
+    state:
+        description:
+            - Whether the file should exist
+        required: false
+        type: str
+        choices: ['present', 'absent']
+        default: 'present'
+'''
+
+EXAMPLES = '''
+# Create a file with content
+- name: Create config file
+  my_module:
+    path: /tmp/config.txt
+    content: "Hello, World!"
+
+# Delete a file
+- name: Remove config file
+  my_module:
+    path: /tmp/config.txt
+    state: absent
+'''
+
+RETURN = '''
+path:
+    description: Path to the file
+    returned: always
+    type: str
+changed:
+    description: Whether the file was changed
+    returned: always
+    type: bool
+'''
+
+from ansible.module_utils.basic import AnsibleModule
+import os
+
+def main():
+    # Define module arguments
+    module_args = dict(
+        path=dict(type='str', required=True),
+        content=dict(type='str', required=False, default=''),
+        state=dict(type='str', required=False, default='present',
+                   choices=['present', 'absent']),
+    )
+    
+    # Create module instance
+    module = AnsibleModule(
+        argument_spec=module_args,
+        supports_check_mode=True
+    )
+    
+    # Get parameters
+    path = module.params['path']
+    content = module.params['content']
+    state = module.params['state']
+    
+    # Track if we made changes
+    changed = False
+    
+    # Handle state=absent (delete file)
+    if state == 'absent':
+        if os.path.exists(path):
+            if not module.check_mode:
+                os.remove(path)
+            changed = True
+    
+    # Handle state=present (create/update file)
+    else:
+        # Check if file needs to be created/updated
+        needs_update = False
+        if not os.path.exists(path):
+            needs_update = True
+        else:
+            with open(path, 'r') as f:
+                if f.read() != content:
+                    needs_update = True
+        
+        if needs_update:
+            if not module.check_mode:
+                with open(path, 'w') as f:
+                    f.write(content)
+            changed = True
+    
+    # Return result
+    module.exit_json(
+        changed=changed,
+        path=path
+    )
+
+if __name__ == '__main__':
+    main()
+```
+
+### 🟡 Intermediate Level - Module Utils and Error Handling
+
+```python
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
+
+# ANSIBLE MODULE: library/component_deploy.py
+
+DOCUMENTATION = '''
+---
+module: component_deploy
+short_description: Deploy a platform component
+description:
+    - Deploy a component using the specified method
+    - Supports helm, docker, or kubectl
+options:
+    name:
+        description: Component name
+        required: true
+        type: str
+    version:
+        description: Component version
+        required: true
+        type: str
+    method:
+        description: Deployment method
+        required: false
+        type: str
+        choices: ['helm', 'docker', 'kubectl']
+        default: 'helm'
+    namespace:
+        description: Kubernetes namespace
+        required: false
+        type: str
+        default: 'default'
+    values:
+        description: Helm values dictionary
+        required: false
+        type: dict
+        default: {}
+    wait:
+        description: Wait for deployment to complete
+        required: false
+        type: bool
+        default: true
+    timeout:
+        description: Timeout in seconds
+        required: false
+        type: int
+        default: 300
+'''
+
+EXAMPLES = '''
+- name: Deploy nginx using helm
+  component_deploy:
+    name: nginx
+    version: "1.25.0"
+    method: helm
+    namespace: web
+    values:
+      replicas: 3
+      service:
+        type: LoadBalancer
+    wait: true
+    timeout: 600
+'''
+
+RETURN = '''
+name:
+    description: Component name
+    returned: always
+    type: str
+status:
+    description: Deployment status
+    returned: always
+    type: str
+'''
+
+from ansible.module_utils.basic import AnsibleModule
+
+# Import from module_utils (create module_utils/component_utils.py)
+# from ansible.module_utils.component_utils import ComponentDeployer
+
+import subprocess
+import json
+import time
+
+class ComponentDeployer:
+    """Deploy components using various methods."""
+    
+    def __init__(self, module: AnsibleModule):
+        self.module = module
+    
+    def deploy_helm(self, name: str, version: str, namespace: str, 
+                    values: dict, wait: bool, timeout: int) -> dict:
+        """Deploy using Helm."""
+        cmd = [
+            'helm', 'upgrade', '--install', name,
+            f'{name}/{name}',  # Assuming chart name matches
+            '--namespace', namespace,
+            '--version', version,
+            '--create-namespace',
+        ]
+        
+        if wait:
+            cmd.extend(['--wait', '--timeout', f'{timeout}s'])
+        
+        # Add values as --set arguments
+        for key, value in self._flatten_dict(values).items():
+            cmd.extend(['--set', f'{key}={value}'])
+        
+        rc, stdout, stderr = self.module.run_command(cmd)
+        
+        if rc != 0:
+            return {'success': False, 'error': stderr}
+        
+        return {'success': True, 'output': stdout}
+    
+    def _flatten_dict(self, d: dict, parent_key: str = '') -> dict:
+        """Flatten nested dict for Helm --set syntax."""
+        items = []
+        for k, v in d.items():
+            new_key = f'{parent_key}.{k}' if parent_key else k
+            if isinstance(v, dict):
+                items.extend(self._flatten_dict(v, new_key).items())
+            else:
+                items.append((new_key, v))
+        return dict(items)
+
+def main():
+    module_args = dict(
+        name=dict(type='str', required=True),
+        version=dict(type='str', required=True),
+        method=dict(type='str', required=False, default='helm',
+                    choices=['helm', 'docker', 'kubectl']),
+        namespace=dict(type='str', required=False, default='default'),
+        values=dict(type='dict', required=False, default={}),
+        wait=dict(type='bool', required=False, default=True),
+        timeout=dict(type='int', required=False, default=300),
+    )
+    
+    module = AnsibleModule(
+        argument_spec=module_args,
+        supports_check_mode=True
+    )
+    
+    # Extract parameters
+    name = module.params['name']
+    version = module.params['version']
+    method = module.params['method']
+    namespace = module.params['namespace']
+    values = module.params['values']
+    wait = module.params['wait']
+    timeout = module.params['timeout']
+    
+    # Check mode - report what would happen
+    if module.check_mode:
+        module.exit_json(
+            changed=True,
+            name=name,
+            status='would_deploy',
+            msg=f'Would deploy {name} v{version} using {method}'
+        )
+    
+    deployer = ComponentDeployer(module)
+    
+    try:
+        if method == 'helm':
+            result = deployer.deploy_helm(
+                name, version, namespace, values, wait, timeout
+            )
+        else:
+            module.fail_json(msg=f'Method {method} not implemented')
+        
+        if not result['success']:
+            module.fail_json(
+                msg=f'Deployment failed: {result.get("error", "Unknown error")}'
+            )
+        
+        module.exit_json(
+            changed=True,
+            name=name,
+            status='deployed',
+            output=result.get('output', '')
+        )
+        
+    except Exception as e:
+        module.fail_json(msg=f'Unexpected error: {str(e)}')
+
+if __name__ == '__main__':
+    main()
+```
+
+### 🔴 Advanced Level - Production Module Patterns
+
+```python
+#!/usr/bin/python
+# -*- coding: utf-8 -*-
+
+# PRODUCTION ANSIBLE MODULE: library/eks_nodegroup.py
+
+DOCUMENTATION = '''
+---
+module: eks_nodegroup
+short_description: Manage EKS Node Groups
+description:
+    - Create, update, or delete EKS node groups
+    - Supports scaling, version updates, and configuration changes
+options:
+    cluster_name:
+        description: EKS cluster name
+        required: true
+        type: str
+    nodegroup_name:
+        description: Node group name
+        required: true
+        type: str
+    state:
+        description: Desired state
+        required: false
+        type: str
+        choices: ['present', 'absent']
+        default: 'present'
+    min_size:
+        description: Minimum number of nodes
+        required: false
+        type: int
+        default: 1
+    max_size:
+        description: Maximum number of nodes
+        required: false
+        type: int
+        default: 3
+    desired_size:
+        description: Desired number of nodes
+        required: false
+        type: int
+        default: 2
+    instance_types:
+        description: List of instance types
+        required: false
+        type: list
+        elements: str
+        default: ['t3.medium']
+    region:
+        description: AWS region
+        required: false
+        type: str
+    profile:
+        description: AWS profile name
+        required: false
+        type: str
+    wait:
+        description: Wait for operation to complete
+        required: false
+        type: bool
+        default: true
+    wait_timeout:
+        description: Timeout for wait operations
+        required: false
+        type: int
+        default: 600
+'''
+
+EXAMPLES = '''
+- name: Create node group
+  eks_nodegroup:
+    cluster_name: my-cluster
+    nodegroup_name: workers
+    state: present
+    min_size: 2
+    max_size: 10
+    desired_size: 3
+    instance_types:
+      - t3.large
+      - t3.xlarge
+    region: us-east-1
+
+- name: Scale node group
+  eks_nodegroup:
+    cluster_name: my-cluster
+    nodegroup_name: workers
+    desired_size: 5
+
+- name: Delete node group
+  eks_nodegroup:
+    cluster_name: my-cluster
+    nodegroup_name: workers
+    state: absent
+'''
+
+RETURN = '''
+nodegroup:
+    description: Node group details
+    returned: when present
+    type: dict
+    contains:
+        name:
+            description: Node group name
+            type: str
+        status:
+            description: Node group status
+            type: str
+        scaling_config:
+            description: Scaling configuration
+            type: dict
+'''
+
+from ansible.module_utils.basic import AnsibleModule
+
+try:
+    import boto3
+    from botocore.exceptions import ClientError, WaiterError
+    HAS_BOTO3 = True
+except ImportError:
+    HAS_BOTO3 = False
+
+import time
+from typing import Dict, Any, Optional
+
+class EKSNodeGroupManager:
+    """Manage EKS node groups."""
+    
+    def __init__(self, module: AnsibleModule):
+        self.module = module
+        self.client = self._get_client()
+    
+    def _get_client(self):
+        """Create EKS client."""
+        session_kwargs = {}
+        if self.module.params.get('region'):
+            session_kwargs['region_name'] = self.module.params['region']
+        if self.module.params.get('profile'):
+            session_kwargs['profile_name'] = self.module.params['profile']
+        
+        session = boto3.Session(**session_kwargs)
+        return session.client('eks')
+    
+    def get_nodegroup(self, cluster_name: str, nodegroup_name: str) -> Optional[Dict]:
+        """Get node group details."""
+        try:
+            response = self.client.describe_nodegroup(
+                clusterName=cluster_name,
+                nodegroupName=nodegroup_name
+            )
+            return response['nodegroup']
+        except ClientError as e:
+            if e.response['Error']['Code'] == 'ResourceNotFoundException':
+                return None
+            raise
+    
+    def create_nodegroup(self, params: Dict) -> Dict:
+        """Create a new node group."""
+        create_params = {
+            'clusterName': params['cluster_name'],
+            'nodegroupName': params['nodegroup_name'],
+            'scalingConfig': {
+                'minSize': params['min_size'],
+                'maxSize': params['max_size'],
+                'desiredSize': params['desired_size'],
+            },
+            'instanceTypes': params['instance_types'],
+            # Add more parameters as needed:
+            # 'nodeRole': params['node_role'],
+            # 'subnets': params['subnets'],
+        }
+        
+        response = self.client.create_nodegroup(**create_params)
+        return response['nodegroup']
+    
+    def update_nodegroup(self, cluster_name: str, nodegroup_name: str,
+                         params: Dict) -> Dict:
+        """Update node group scaling config."""
+        update_params = {
+            'clusterName': cluster_name,
+            'nodegroupName': nodegroup_name,
+            'scalingConfig': {
+                'minSize': params['min_size'],
+                'maxSize': params['max_size'],
+                'desiredSize': params['desired_size'],
+            }
+        }
+        
+        response = self.client.update_nodegroup_config(**update_params)
+        return response['update']
+    
+    def delete_nodegroup(self, cluster_name: str, nodegroup_name: str) -> Dict:
+        """Delete a node group."""
+        response = self.client.delete_nodegroup(
+            clusterName=cluster_name,
+            nodegroupName=nodegroup_name
+        )
+        return response['nodegroup']
+    
+    def wait_for_status(self, cluster_name: str, nodegroup_name: str,
+                        target_status: str, timeout: int) -> bool:
+        """Wait for node group to reach target status."""
+        start_time = time.time()
+        
+        while time.time() - start_time < timeout:
+            nodegroup = self.get_nodegroup(cluster_name, nodegroup_name)
+            
+            if nodegroup is None:
+                if target_status == 'DELETED':
+                    return True
+                return False
+            
+            status = nodegroup['status']
+            
+            if status == target_status:
+                return True
+            
+            if status in ('CREATE_FAILED', 'DELETE_FAILED'):
+                return False
+            
+            time.sleep(30)
+        
+        return False
+
+def main():
+    module_args = dict(
+        cluster_name=dict(type='str', required=True),
+        nodegroup_name=dict(type='str', required=True),
+        state=dict(type='str', default='present', choices=['present', 'absent']),
+        min_size=dict(type='int', default=1),
+        max_size=dict(type='int', default=3),
+        desired_size=dict(type='int', default=2),
+        instance_types=dict(type='list', elements='str', default=['t3.medium']),
+        region=dict(type='str'),
+        profile=dict(type='str'),
+        wait=dict(type='bool', default=True),
+        wait_timeout=dict(type='int', default=600),
+    )
+    
+    module = AnsibleModule(
+        argument_spec=module_args,
+        supports_check_mode=True
+    )
+    
+    if not HAS_BOTO3:
+        module.fail_json(msg='boto3 is required for this module')
+    
+    cluster_name = module.params['cluster_name']
+    nodegroup_name = module.params['nodegroup_name']
+    state = module.params['state']
+    wait = module.params['wait']
+    wait_timeout = module.params['wait_timeout']
+    
+    manager = EKSNodeGroupManager(module)
+    
+    try:
+        current = manager.get_nodegroup(cluster_name, nodegroup_name)
+        
+        if state == 'absent':
+            if current is None:
+                module.exit_json(changed=False, msg='Node group does not exist')
+            
+            if module.check_mode:
+                module.exit_json(changed=True, msg='Would delete node group')
+            
+            manager.delete_nodegroup(cluster_name, nodegroup_name)
+            
+            if wait:
+                manager.wait_for_status(cluster_name, nodegroup_name, 
+                                       'DELETED', wait_timeout)
+            
+            module.exit_json(changed=True, msg='Node group deleted')
+        
+        else:  # state == 'present'
+            if current is None:
+                # Create
+                if module.check_mode:
+                    module.exit_json(changed=True, msg='Would create node group')
+                
+                nodegroup = manager.create_nodegroup(module.params)
+                
+                if wait:
+                    manager.wait_for_status(cluster_name, nodegroup_name,
+                                           'ACTIVE', wait_timeout)
+                    nodegroup = manager.get_nodegroup(cluster_name, nodegroup_name)
+                
+                module.exit_json(changed=True, nodegroup=nodegroup)
+            
+            else:
+                # Check if update needed
+                current_scaling = current['scalingConfig']
+                needs_update = (
+                    current_scaling['minSize'] != module.params['min_size'] or
+                    current_scaling['maxSize'] != module.params['max_size'] or
+                    current_scaling['desiredSize'] != module.params['desired_size']
+                )
+                
+                if not needs_update:
+                    module.exit_json(changed=False, nodegroup=current)
+                
+                if module.check_mode:
+                    module.exit_json(changed=True, msg='Would update node group')
+                
+                manager.update_nodegroup(cluster_name, nodegroup_name, module.params)
+                
+                if wait:
+                    manager.wait_for_status(cluster_name, nodegroup_name,
+                                           'ACTIVE', wait_timeout)
+                
+                nodegroup = manager.get_nodegroup(cluster_name, nodegroup_name)
+                module.exit_json(changed=True, nodegroup=nodegroup)
+    
+    except ClientError as e:
+        module.fail_json(msg=f'AWS error: {e}')
+    except Exception as e:
+        module.fail_json(msg=f'Unexpected error: {e}')
+
+if __name__ == '__main__':
+    main()
+```
+
+---
+
+# 🏁 Phase 5 Complete Examples Summary
+
+You now have three levels of examples for every Phase 5 topic:
+
+| Topic | Beginner | Intermediate | Advanced |
+|-------|----------|--------------|----------|
+| Pytest Basics | assert, test functions | Fixtures, parametrize | Factory fixtures |
+| Test Organization | Test classes | conftest.py, markers | Coverage, plugins |
+| Mocking | Mock basics | patch, return_value | autospec, side_effect |
+| Mock Assertions | assert_called | call_args | mock chains |
+| Mocking Services | - | Boto3, K8s | Full service mocks |
+| Ansible Modules | Basic structure | Module utils | Production patterns |
+| Module Arguments | Required, types | Choices, defaults | Complex validation |
+| Check Mode | Basic support | Diff reporting | Full idempotency |
+
+**🎉 Congratulations!** You've completed the Python Learning Roadmap!
+
+You now have comprehensive examples for:
+- **Phase 1:** Python Foundations (variables, types, control flow, functions)
+- **Phase 2:** Data Handling (files, YAML, JSON, templates, regex)
+- **Phase 3:** OOP & Patterns (classes, inheritance, design patterns)
+- **Phase 4:** Cloud & DevOps (AWS, Kubernetes, Helm)
+- **Phase 5:** Advanced Python (testing, mocking, Ansible modules)
+
+**Next Steps:**
+1. Practice the exercises in each phase
+2. Apply these patterns to real projects in the workspace
+3. Build your own tools using these patterns!

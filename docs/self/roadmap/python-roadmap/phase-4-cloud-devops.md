@@ -2828,3 +2828,1158 @@ Combine everything into a deployer that:
 ---
 
 **Next:** [Phase 5: Advanced Python & Testing](./phase-5-advanced.md) - Ansible modules, pytest mastery, mocking strategies, CLI development
+
+
+---
+
+# 🎓 BEGINNER / INTERMEDIATE / ADVANCED EXAMPLES
+
+The following sections provide three levels of examples for each topic covered in Phase 4. This allows you to progressively deepen your understanding without searching the internet.
+
+---
+
+## AWS Boto3 - Three Level Examples
+
+### 🟢 Beginner Level - Basic AWS Operations
+
+```python
+# WHAT IS BOTO3?
+# Boto3 is the AWS SDK for Python - lets you interact with AWS services
+
+import boto3
+
+# CREATE A SESSION (uses default credentials from ~/.aws/credentials)
+session = boto3.Session()
+
+# Or specify profile
+session = boto3.Session(profile_name='my-profile')
+
+# Or specify region
+session = boto3.Session(region_name='us-east-1')
+
+# CREATE A CLIENT (low-level, service-specific)
+s3_client = boto3.client('s3')
+ec2_client = boto3.client('ec2')
+eks_client = boto3.client('eks')
+
+# CREATE A RESOURCE (high-level, object-oriented)
+s3_resource = boto3.resource('s3')
+
+# BASIC S3 OPERATIONS
+
+# List all buckets
+response = s3_client.list_buckets()
+for bucket in response['Buckets']:
+    print(f"Bucket: {bucket['Name']}")
+
+# Upload a file
+s3_client.upload_file(
+    Filename='local-file.txt',
+    Bucket='my-bucket',
+    Key='remote/path/file.txt'
+)
+
+# Download a file
+s3_client.download_file(
+    Bucket='my-bucket',
+    Key='remote/path/file.txt',
+    Filename='downloaded-file.txt'
+)
+
+# Read object content
+response = s3_client.get_object(Bucket='my-bucket', Key='config.json')
+content = response['Body'].read().decode('utf-8')
+print(content)
+
+# BASIC EC2 OPERATIONS
+
+# List all running instances
+response = ec2_client.describe_instances(
+    Filters=[
+        {'Name': 'instance-state-name', 'Values': ['running']}
+    ]
+)
+
+for reservation in response['Reservations']:
+    for instance in reservation['Instances']:
+        print(f"Instance: {instance['InstanceId']}")
+        print(f"  Type: {instance['InstanceType']}")
+        print(f"  State: {instance['State']['Name']}")
+
+# Stop an instance
+ec2_client.stop_instances(InstanceIds=['i-1234567890abcdef0'])
+
+# Start an instance
+ec2_client.start_instances(InstanceIds=['i-1234567890abcdef0'])
+
+# ERROR HANDLING
+from botocore.exceptions import ClientError
+
+try:
+    s3_client.get_object(Bucket='my-bucket', Key='missing-file.txt')
+except ClientError as e:
+    error_code = e.response['Error']['Code']
+    if error_code == 'NoSuchKey':
+        print("File not found!")
+    else:
+        raise
+```
+
+### 🟡 Intermediate Level - Sessions, Pagination, and Advanced Patterns
+
+```python
+import boto3
+from botocore.exceptions import ClientError, WaiterError
+from typing import List, Dict, Any, Iterator
+import json
+
+# SESSION MANAGEMENT
+
+class AWSSession:
+    """Manage AWS session with profile/region support."""
+    
+    def __init__(
+        self,
+        region: str = None,
+        profile: str = None
+    ):
+        self.session = boto3.Session(
+            region_name=region,
+            profile_name=profile
+        )
+    
+    def client(self, service: str):
+        """Get a service client."""
+        return self.session.client(service)
+    
+    def resource(self, service: str):
+        """Get a service resource."""
+        return self.session.resource(service)
+
+# PAGINATION - Handle large result sets
+
+def list_all_instances(ec2_client) -> List[Dict]:
+    """List ALL instances using pagination."""
+    instances = []
+    
+    # Create paginator
+    paginator = ec2_client.get_paginator('describe_instances')
+    
+    # Iterate through pages
+    for page in paginator.paginate():
+        for reservation in page['Reservations']:
+            for instance in reservation['Instances']:
+                instances.append(instance)
+    
+    return instances
+
+def list_all_objects(s3_client, bucket: str, prefix: str = '') -> Iterator[Dict]:
+    """Generator that yields all objects in a bucket."""
+    paginator = s3_client.get_paginator('list_objects_v2')
+    
+    for page in paginator.paginate(Bucket=bucket, Prefix=prefix):
+        for obj in page.get('Contents', []):
+            yield obj
+
+# WAITERS - Wait for operations to complete
+
+def wait_for_instance_running(ec2_client, instance_id: str, timeout: int = 300):
+    """Wait for instance to be running."""
+    waiter = ec2_client.get_waiter('instance_running')
+    
+    try:
+        waiter.wait(
+            InstanceIds=[instance_id],
+            WaiterConfig={
+                'Delay': 15,       # Check every 15 seconds
+                'MaxAttempts': timeout // 15
+            }
+        )
+        print(f"Instance {instance_id} is now running")
+    except WaiterError as e:
+        print(f"Timeout waiting for instance: {e}")
+        raise
+
+def wait_for_rds_available(rds_client, db_identifier: str):
+    """Wait for RDS instance to be available."""
+    waiter = rds_client.get_waiter('db_instance_available')
+    waiter.wait(DBInstanceIdentifier=db_identifier)
+
+# EKS OPERATIONS
+
+def get_eks_cluster_info(eks_client, cluster_name: str) -> Dict:
+    """Get EKS cluster details."""
+    response = eks_client.describe_cluster(name=cluster_name)
+    cluster = response['cluster']
+    
+    return {
+        'name': cluster['name'],
+        'endpoint': cluster['endpoint'],
+        'ca_data': cluster['certificateAuthority']['data'],
+        'version': cluster['version'],
+        'status': cluster['status'],
+        'arn': cluster['arn'],
+    }
+
+def list_eks_nodegroups(eks_client, cluster_name: str) -> List[Dict]:
+    """List all nodegroups in a cluster."""
+    nodegroups = []
+    
+    # List nodegroup names
+    response = eks_client.list_nodegroups(clusterName=cluster_name)
+    
+    # Get details for each
+    for ng_name in response['nodegroups']:
+        ng_response = eks_client.describe_nodegroup(
+            clusterName=cluster_name,
+            nodegroupName=ng_name
+        )
+        nodegroups.append(ng_response['nodegroup'])
+    
+    return nodegroups
+
+# S3 ADVANCED OPERATIONS
+
+def upload_json(s3_client, bucket: str, key: str, data: Dict):
+    """Upload JSON data to S3."""
+    s3_client.put_object(
+        Bucket=bucket,
+        Key=key,
+        Body=json.dumps(data, indent=2),
+        ContentType='application/json'
+    )
+
+def download_json(s3_client, bucket: str, key: str) -> Dict:
+    """Download and parse JSON from S3."""
+    response = s3_client.get_object(Bucket=bucket, Key=key)
+    content = response['Body'].read().decode('utf-8')
+    return json.loads(content)
+
+def copy_object(s3_client, src_bucket: str, src_key: str, 
+                dst_bucket: str, dst_key: str):
+    """Copy object between locations."""
+    s3_client.copy_object(
+        CopySource={'Bucket': src_bucket, 'Key': src_key},
+        Bucket=dst_bucket,
+        Key=dst_key
+    )
+
+# TAGGING PATTERNS
+
+def get_instance_name(instance: Dict) -> str:
+    """Get instance name from tags."""
+    for tag in instance.get('Tags', []):
+        if tag['Key'] == 'Name':
+            return tag['Value']
+    return instance['InstanceId']
+
+def filter_by_tag(ec2_client, tag_key: str, tag_value: str) -> List[Dict]:
+    """Filter instances by tag."""
+    response = ec2_client.describe_instances(
+        Filters=[
+            {'Name': f'tag:{tag_key}', 'Values': [tag_value]}
+        ]
+    )
+    
+    instances = []
+    for reservation in response['Reservations']:
+        instances.extend(reservation['Instances'])
+    return instances
+```
+
+### 🔴 Advanced Level - Production AWS Patterns
+
+```python
+import boto3
+from botocore.exceptions import ClientError, BotoCoreError
+from botocore.config import Config
+from typing import Dict, Any, Optional, List, TypeVar, Generic
+from dataclasses import dataclass, field
+from abc import ABC, abstractmethod
+import logging
+import time
+from functools import wraps
+from contextlib import contextmanager
+
+logger = logging.getLogger(__name__)
+
+T = TypeVar('T')
+
+# RETRY DECORATOR WITH EXPONENTIAL BACKOFF
+
+def retry_with_backoff(
+    max_retries: int = 3,
+    base_delay: float = 1.0,
+    max_delay: float = 30.0,
+    exceptions: tuple = (ClientError,)
+):
+    """Decorator for retrying AWS operations with exponential backoff."""
+    def decorator(func):
+        @wraps(func)
+        def wrapper(*args, **kwargs):
+            last_exception = None
+            for attempt in range(max_retries):
+                try:
+                    return func(*args, **kwargs)
+                except exceptions as e:
+                    last_exception = e
+                    
+                    # Check if retryable
+                    if isinstance(e, ClientError):
+                        error_code = e.response['Error']['Code']
+                        if error_code not in ('Throttling', 'RequestLimitExceeded', 'ServiceUnavailable'):
+                            raise
+                    
+                    if attempt < max_retries - 1:
+                        delay = min(base_delay * (2 ** attempt), max_delay)
+                        logger.warning(f"Retry {attempt + 1}/{max_retries} after {delay}s: {e}")
+                        time.sleep(delay)
+            
+            raise last_exception
+        return wrapper
+    return decorator
+
+# AWS CLIENT WRAPPER WITH AUTO-RETRY
+
+class AWSClient:
+    """Production AWS client with built-in retry and error handling."""
+    
+    def __init__(
+        self,
+        service: str,
+        region: str = None,
+        profile: str = None,
+        max_retries: int = 3
+    ):
+        # Configure retry behavior
+        config = Config(
+            retries={
+                'max_attempts': max_retries,
+                'mode': 'adaptive'  # or 'standard'
+            },
+            connect_timeout=5,
+            read_timeout=30
+        )
+        
+        self.session = boto3.Session(
+            region_name=region,
+            profile_name=profile
+        )
+        self.client = self.session.client(service, config=config)
+        self.service = service
+    
+    def __getattr__(self, name):
+        """Proxy method calls to the underlying client."""
+        return getattr(self.client, name)
+
+# S3 OPERATIONS CLASS
+
+@dataclass
+class S3Object:
+    """Represents an S3 object."""
+    bucket: str
+    key: str
+    size: int = 0
+    last_modified: Optional[str] = None
+    etag: Optional[str] = None
+
+class S3Operations:
+    """High-level S3 operations."""
+    
+    def __init__(self, client: AWSClient):
+        self._client = client
+    
+    @retry_with_backoff(max_retries=3)
+    def upload_file(
+        self,
+        local_path: str,
+        bucket: str,
+        key: str,
+        metadata: Dict[str, str] = None
+    ) -> S3Object:
+        """Upload file with metadata."""
+        extra_args = {}
+        if metadata:
+            extra_args['Metadata'] = metadata
+        
+        self._client.upload_file(
+            Filename=local_path,
+            Bucket=bucket,
+            Key=key,
+            ExtraArgs=extra_args
+        )
+        
+        # Get object info
+        response = self._client.head_object(Bucket=bucket, Key=key)
+        return S3Object(
+            bucket=bucket,
+            key=key,
+            size=response['ContentLength'],
+            etag=response['ETag']
+        )
+    
+    def list_objects(
+        self,
+        bucket: str,
+        prefix: str = '',
+        max_keys: int = None
+    ) -> List[S3Object]:
+        """List objects with optional limit."""
+        objects = []
+        paginator = self._client.get_paginator('list_objects_v2')
+        
+        config = {'Bucket': bucket, 'Prefix': prefix}
+        if max_keys:
+            config['MaxKeys'] = max_keys
+        
+        for page in paginator.paginate(**config):
+            for obj in page.get('Contents', []):
+                objects.append(S3Object(
+                    bucket=bucket,
+                    key=obj['Key'],
+                    size=obj['Size'],
+                    last_modified=str(obj['LastModified']),
+                    etag=obj['ETag']
+                ))
+                
+                if max_keys and len(objects) >= max_keys:
+                    return objects
+        
+        return objects
+    
+    @contextmanager
+    def temporary_download(self, bucket: str, key: str):
+        """Context manager for temporary file download."""
+        import tempfile
+        import os
+        
+        with tempfile.NamedTemporaryFile(delete=False) as tmp:
+            tmp_path = tmp.name
+        
+        try:
+            self._client.download_file(bucket, key, tmp_path)
+            yield tmp_path
+        finally:
+            if os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+
+# EKS KUBECONFIG GENERATOR
+
+class EKSKubeconfigGenerator:
+    """Generate kubeconfig for EKS cluster."""
+    
+    def __init__(self, eks_client, sts_client):
+        self._eks = eks_client
+        self._sts = sts_client
+    
+    def generate(self, cluster_name: str) -> Dict[str, Any]:
+        """Generate kubeconfig dict."""
+        cluster = self._eks.describe_cluster(name=cluster_name)['cluster']
+        
+        return {
+            'apiVersion': 'v1',
+            'kind': 'Config',
+            'clusters': [{
+                'name': cluster_name,
+                'cluster': {
+                    'server': cluster['endpoint'],
+                    'certificate-authority-data': cluster['certificateAuthority']['data']
+                }
+            }],
+            'contexts': [{
+                'name': cluster_name,
+                'context': {
+                    'cluster': cluster_name,
+                    'user': cluster_name
+                }
+            }],
+            'current-context': cluster_name,
+            'users': [{
+                'name': cluster_name,
+                'user': {
+                    'exec': {
+                        'apiVersion': 'client.authentication.k8s.io/v1beta1',
+                        'command': 'aws',
+                        'args': [
+                            'eks', 'get-token',
+                            '--cluster-name', cluster_name
+                        ]
+                    }
+                }
+            }]
+        }
+
+# EC2 INSTANCE MANAGER
+
+@dataclass
+class EC2Instance:
+    """EC2 instance representation."""
+    instance_id: str
+    name: str
+    state: str
+    instance_type: str
+    private_ip: Optional[str] = None
+    public_ip: Optional[str] = None
+    tags: Dict[str, str] = field(default_factory=dict)
+
+class EC2Manager:
+    """Manage EC2 instances."""
+    
+    def __init__(self, client: AWSClient):
+        self._client = client
+    
+    def _parse_instance(self, data: Dict) -> EC2Instance:
+        """Parse EC2 instance data."""
+        tags = {t['Key']: t['Value'] for t in data.get('Tags', [])}
+        
+        return EC2Instance(
+            instance_id=data['InstanceId'],
+            name=tags.get('Name', data['InstanceId']),
+            state=data['State']['Name'],
+            instance_type=data['InstanceType'],
+            private_ip=data.get('PrivateIpAddress'),
+            public_ip=data.get('PublicIpAddress'),
+            tags=tags
+        )
+    
+    def list_instances(
+        self,
+        filters: Dict[str, List[str]] = None
+    ) -> List[EC2Instance]:
+        """List instances with optional filters."""
+        aws_filters = []
+        if filters:
+            for key, values in filters.items():
+                aws_filters.append({'Name': key, 'Values': values})
+        
+        instances = []
+        paginator = self._client.get_paginator('describe_instances')
+        
+        for page in paginator.paginate(Filters=aws_filters):
+            for reservation in page['Reservations']:
+                for instance in reservation['Instances']:
+                    instances.append(self._parse_instance(instance))
+        
+        return instances
+    
+    @retry_with_backoff()
+    def start_instance(self, instance_id: str, wait: bool = True) -> EC2Instance:
+        """Start an instance."""
+        self._client.start_instances(InstanceIds=[instance_id])
+        
+        if wait:
+            waiter = self._client.get_waiter('instance_running')
+            waiter.wait(InstanceIds=[instance_id])
+        
+        response = self._client.describe_instances(InstanceIds=[instance_id])
+        return self._parse_instance(response['Reservations'][0]['Instances'][0])
+    
+    @retry_with_backoff()
+    def stop_instance(self, instance_id: str, wait: bool = True) -> EC2Instance:
+        """Stop an instance."""
+        self._client.stop_instances(InstanceIds=[instance_id])
+        
+        if wait:
+            waiter = self._client.get_waiter('instance_stopped')
+            waiter.wait(InstanceIds=[instance_id])
+        
+        response = self._client.describe_instances(InstanceIds=[instance_id])
+        return self._parse_instance(response['Reservations'][0]['Instances'][0])
+
+# USAGE
+# client = AWSClient('ec2', region='us-east-1')
+# manager = EC2Manager(client)
+# 
+# instances = manager.list_instances({'tag:Environment': ['production']})
+# for inst in instances:
+#     print(f"{inst.name}: {inst.state}")
+```
+
+---
+
+## Kubernetes Python Client - Three Level Examples
+
+### 🟢 Beginner Level - Basic Kubernetes Operations
+
+```python
+from kubernetes import client, config
+
+# LOAD CONFIGURATION
+
+# Option 1: Load from default kubeconfig (~/.kube/config)
+config.load_kube_config()
+
+# Option 2: Load from specific file
+config.load_kube_config(config_file='/path/to/kubeconfig')
+
+# Option 3: Load in-cluster config (when running inside K8s)
+# config.load_incluster_config()
+
+# CREATE API CLIENTS
+v1 = client.CoreV1Api()           # Pods, Services, ConfigMaps, Secrets
+apps_v1 = client.AppsV1Api()      # Deployments, StatefulSets, DaemonSets
+
+# LIST PODS
+pods = v1.list_namespaced_pod(namespace='default')
+for pod in pods.items:
+    print(f"Pod: {pod.metadata.name}")
+    print(f"  Status: {pod.status.phase}")
+    print(f"  IP: {pod.status.pod_ip}")
+
+# LIST ALL PODS IN ALL NAMESPACES
+all_pods = v1.list_pod_for_all_namespaces()
+for pod in all_pods.items:
+    print(f"{pod.metadata.namespace}/{pod.metadata.name}: {pod.status.phase}")
+
+# GET A SPECIFIC POD
+try:
+    pod = v1.read_namespaced_pod(name='nginx', namespace='default')
+    print(f"Found pod: {pod.metadata.name}")
+except client.ApiException as e:
+    if e.status == 404:
+        print("Pod not found")
+    else:
+        raise
+
+# LIST NAMESPACES
+namespaces = v1.list_namespace()
+for ns in namespaces.items:
+    print(f"Namespace: {ns.metadata.name}")
+
+# LIST DEPLOYMENTS
+deployments = apps_v1.list_namespaced_deployment(namespace='default')
+for dep in deployments.items:
+    print(f"Deployment: {dep.metadata.name}")
+    print(f"  Replicas: {dep.status.ready_replicas}/{dep.spec.replicas}")
+
+# GET POD LOGS
+logs = v1.read_namespaced_pod_log(
+    name='nginx',
+    namespace='default',
+    tail_lines=100
+)
+print(logs)
+```
+
+### 🟡 Intermediate Level - CRUD Operations and Watching
+
+```python
+from kubernetes import client, config, watch
+from kubernetes.client.rest import ApiException
+from typing import Dict, List, Optional
+import yaml
+
+config.load_kube_config()
+
+v1 = client.CoreV1Api()
+apps_v1 = client.AppsV1Api()
+
+# CREATE A NAMESPACE
+def create_namespace(name: str, labels: Dict[str, str] = None) -> bool:
+    """Create a namespace."""
+    body = client.V1Namespace(
+        metadata=client.V1ObjectMeta(
+            name=name,
+            labels=labels or {}
+        )
+    )
+    
+    try:
+        v1.create_namespace(body)
+        print(f"Created namespace: {name}")
+        return True
+    except ApiException as e:
+        if e.status == 409:  # Already exists
+            print(f"Namespace {name} already exists")
+            return True
+        raise
+
+# CREATE A CONFIGMAP
+def create_configmap(
+    name: str,
+    namespace: str,
+    data: Dict[str, str]
+) -> bool:
+    """Create a ConfigMap."""
+    body = client.V1ConfigMap(
+        metadata=client.V1ObjectMeta(name=name),
+        data=data
+    )
+    
+    try:
+        v1.create_namespaced_config_map(
+            namespace=namespace,
+            body=body
+        )
+        return True
+    except ApiException as e:
+        if e.status == 409:
+            # Update if exists
+            v1.patch_namespaced_config_map(
+                name=name,
+                namespace=namespace,
+                body=body
+            )
+            return True
+        raise
+
+# CREATE A DEPLOYMENT FROM YAML
+def create_deployment_from_yaml(yaml_content: str, namespace: str):
+    """Create deployment from YAML string."""
+    body = yaml.safe_load(yaml_content)
+    
+    try:
+        apps_v1.create_namespaced_deployment(
+            namespace=namespace,
+            body=body
+        )
+        print(f"Created deployment: {body['metadata']['name']}")
+    except ApiException as e:
+        if e.status == 409:
+            # Patch if exists
+            apps_v1.patch_namespaced_deployment(
+                name=body['metadata']['name'],
+                namespace=namespace,
+                body=body
+            )
+            print(f"Updated deployment: {body['metadata']['name']}")
+
+# SCALE A DEPLOYMENT
+def scale_deployment(name: str, namespace: str, replicas: int):
+    """Scale a deployment."""
+    body = {"spec": {"replicas": replicas}}
+    
+    apps_v1.patch_namespaced_deployment_scale(
+        name=name,
+        namespace=namespace,
+        body=body
+    )
+    print(f"Scaled {name} to {replicas} replicas")
+
+# WATCH FOR POD EVENTS
+def watch_pods(namespace: str, timeout: int = 60):
+    """Watch for pod events in a namespace."""
+    w = watch.Watch()
+    
+    for event in w.stream(
+        v1.list_namespaced_pod,
+        namespace=namespace,
+        timeout_seconds=timeout
+    ):
+        event_type = event['type']
+        pod = event['object']
+        print(f"{event_type}: {pod.metadata.name} - {pod.status.phase}")
+
+# DELETE WITH GRACE PERIOD
+def delete_pod(name: str, namespace: str, grace_period: int = 30):
+    """Delete a pod with grace period."""
+    body = client.V1DeleteOptions(
+        grace_period_seconds=grace_period,
+        propagation_policy='Foreground'
+    )
+    
+    v1.delete_namespaced_pod(
+        name=name,
+        namespace=namespace,
+        body=body
+    )
+
+# LABEL SELECTOR
+def get_pods_by_label(namespace: str, label_selector: str) -> List[str]:
+    """Get pods matching label selector."""
+    # label_selector examples: "app=nginx", "env=prod,tier=frontend"
+    pods = v1.list_namespaced_pod(
+        namespace=namespace,
+        label_selector=label_selector
+    )
+    return [pod.metadata.name for pod in pods.items]
+
+# FIELD SELECTOR
+def get_running_pods(namespace: str) -> List[str]:
+    """Get only running pods."""
+    pods = v1.list_namespaced_pod(
+        namespace=namespace,
+        field_selector='status.phase=Running'
+    )
+    return [pod.metadata.name for pod in pods.items]
+
+# POD EXEC
+from kubernetes.stream import stream
+
+def exec_in_pod(
+    name: str,
+    namespace: str,
+    command: List[str],
+    container: str = None
+) -> str:
+    """Execute command in a pod."""
+    kwargs = {
+        'name': name,
+        'namespace': namespace,
+        'command': command,
+        'stderr': True,
+        'stdin': False,
+        'stdout': True,
+        'tty': False
+    }
+    if container:
+        kwargs['container'] = container
+    
+    response = stream(v1.connect_get_namespaced_pod_exec, **kwargs)
+    return response
+```
+
+### 🔴 Advanced Level - Production Kubernetes Patterns
+
+```python
+from kubernetes import client, config, watch
+from kubernetes.client.rest import ApiException
+from typing import Dict, List, Optional, Any, Callable
+from dataclasses import dataclass, field
+from abc import ABC, abstractmethod
+import threading
+import time
+import logging
+
+logger = logging.getLogger(__name__)
+
+# KUBERNETES CLIENT MANAGER
+
+class KubernetesClient:
+    """Production Kubernetes client with multi-cluster support."""
+    
+    _instances: Dict[str, 'KubernetesClient'] = {}
+    
+    def __init__(self, context: str = None, config_file: str = None):
+        self.context = context
+        self.config_file = config_file
+        self._load_config()
+        self._init_clients()
+    
+    def _load_config(self):
+        """Load kubeconfig."""
+        try:
+            if self.config_file:
+                config.load_kube_config(
+                    config_file=self.config_file,
+                    context=self.context
+                )
+            else:
+                try:
+                    config.load_incluster_config()
+                except config.ConfigException:
+                    config.load_kube_config(context=self.context)
+        except Exception as e:
+            logger.error(f"Failed to load kubeconfig: {e}")
+            raise
+    
+    def _init_clients(self):
+        """Initialize API clients."""
+        self.core_v1 = client.CoreV1Api()
+        self.apps_v1 = client.AppsV1Api()
+        self.networking_v1 = client.NetworkingV1Api()
+        self.batch_v1 = client.BatchV1Api()
+        self.custom_objects = client.CustomObjectsApi()
+    
+    @classmethod
+    def get_instance(cls, context: str = None) -> 'KubernetesClient':
+        """Get or create client instance."""
+        key = context or 'default'
+        if key not in cls._instances:
+            cls._instances[key] = cls(context=context)
+        return cls._instances[key]
+
+# RESOURCE WATCHER
+
+@dataclass
+class WatchEvent:
+    """Kubernetes watch event."""
+    event_type: str  # ADDED, MODIFIED, DELETED
+    resource: Any
+    namespace: str
+    name: str
+
+class ResourceWatcher:
+    """Watch Kubernetes resources for changes."""
+    
+    def __init__(self, k8s_client: KubernetesClient):
+        self._client = k8s_client
+        self._watchers: Dict[str, threading.Thread] = {}
+        self._stop_events: Dict[str, threading.Event] = {}
+    
+    def watch_deployments(
+        self,
+        namespace: str,
+        callback: Callable[[WatchEvent], None],
+        label_selector: str = None
+    ):
+        """Watch deployments in a namespace."""
+        key = f"deployments-{namespace}"
+        
+        if key in self._watchers and self._watchers[key].is_alive():
+            logger.warning(f"Already watching {key}")
+            return
+        
+        self._stop_events[key] = threading.Event()
+        
+        def _watch():
+            w = watch.Watch()
+            while not self._stop_events[key].is_set():
+                try:
+                    for event in w.stream(
+                        self._client.apps_v1.list_namespaced_deployment,
+                        namespace=namespace,
+                        label_selector=label_selector,
+                        timeout_seconds=60
+                    ):
+                        if self._stop_events[key].is_set():
+                            break
+                        
+                        obj = event['object']
+                        watch_event = WatchEvent(
+                            event_type=event['type'],
+                            resource=obj,
+                            namespace=obj.metadata.namespace,
+                            name=obj.metadata.name
+                        )
+                        callback(watch_event)
+                except Exception as e:
+                    logger.error(f"Watch error: {e}")
+                    time.sleep(5)
+        
+        thread = threading.Thread(target=_watch, daemon=True)
+        thread.start()
+        self._watchers[key] = thread
+    
+    def stop_all(self):
+        """Stop all watchers."""
+        for event in self._stop_events.values():
+            event.set()
+
+# DEPLOYMENT MANAGER
+
+@dataclass
+class DeploymentStatus:
+    """Deployment status."""
+    name: str
+    namespace: str
+    replicas: int
+    ready_replicas: int
+    available_replicas: int
+    is_ready: bool
+    conditions: List[Dict[str, str]] = field(default_factory=list)
+
+class DeploymentManager:
+    """Manage Kubernetes deployments."""
+    
+    def __init__(self, k8s_client: KubernetesClient):
+        self._client = k8s_client
+    
+    def get_status(self, name: str, namespace: str) -> DeploymentStatus:
+        """Get deployment status."""
+        dep = self._client.apps_v1.read_namespaced_deployment(
+            name=name,
+            namespace=namespace
+        )
+        
+        status = dep.status
+        return DeploymentStatus(
+            name=name,
+            namespace=namespace,
+            replicas=dep.spec.replicas or 0,
+            ready_replicas=status.ready_replicas or 0,
+            available_replicas=status.available_replicas or 0,
+            is_ready=(status.ready_replicas or 0) == (dep.spec.replicas or 0),
+            conditions=[
+                {'type': c.type, 'status': c.status, 'reason': c.reason}
+                for c in (status.conditions or [])
+            ]
+        )
+    
+    def wait_for_ready(
+        self,
+        name: str,
+        namespace: str,
+        timeout: int = 300
+    ) -> bool:
+        """Wait for deployment to be ready."""
+        start_time = time.time()
+        
+        while time.time() - start_time < timeout:
+            status = self.get_status(name, namespace)
+            
+            if status.is_ready:
+                logger.info(f"Deployment {name} is ready")
+                return True
+            
+            logger.info(
+                f"Waiting for {name}: {status.ready_replicas}/{status.replicas}"
+            )
+            time.sleep(5)
+        
+        logger.error(f"Timeout waiting for deployment {name}")
+        return False
+    
+    def rolling_restart(self, name: str, namespace: str):
+        """Trigger a rolling restart."""
+        import datetime
+        
+        # Patch with annotation to trigger restart
+        patch = {
+            'spec': {
+                'template': {
+                    'metadata': {
+                        'annotations': {
+                            'kubectl.kubernetes.io/restartedAt': 
+                                datetime.datetime.now().isoformat()
+                        }
+                    }
+                }
+            }
+        }
+        
+        self._client.apps_v1.patch_namespaced_deployment(
+            name=name,
+            namespace=namespace,
+            body=patch
+        )
+        logger.info(f"Triggered rolling restart for {name}")
+
+# CUSTOM RESOURCE MANAGER
+
+class CustomResourceManager:
+    """Manage Custom Resources."""
+    
+    def __init__(self, k8s_client: KubernetesClient):
+        self._client = k8s_client
+    
+    def get(
+        self,
+        group: str,
+        version: str,
+        plural: str,
+        name: str,
+        namespace: str = None
+    ) -> Dict[str, Any]:
+        """Get a custom resource."""
+        if namespace:
+            return self._client.custom_objects.get_namespaced_custom_object(
+                group=group,
+                version=version,
+                namespace=namespace,
+                plural=plural,
+                name=name
+            )
+        else:
+            return self._client.custom_objects.get_cluster_custom_object(
+                group=group,
+                version=version,
+                plural=plural,
+                name=name
+            )
+    
+    def create_or_update(
+        self,
+        group: str,
+        version: str,
+        plural: str,
+        body: Dict[str, Any],
+        namespace: str = None
+    ) -> Dict[str, Any]:
+        """Create or update a custom resource."""
+        name = body['metadata']['name']
+        
+        try:
+            if namespace:
+                return self._client.custom_objects.create_namespaced_custom_object(
+                    group=group,
+                    version=version,
+                    namespace=namespace,
+                    plural=plural,
+                    body=body
+                )
+            else:
+                return self._client.custom_objects.create_cluster_custom_object(
+                    group=group,
+                    version=version,
+                    plural=plural,
+                    body=body
+                )
+        except ApiException as e:
+            if e.status == 409:  # Conflict - already exists
+                if namespace:
+                    return self._client.custom_objects.patch_namespaced_custom_object(
+                        group=group,
+                        version=version,
+                        namespace=namespace,
+                        plural=plural,
+                        name=name,
+                        body=body
+                    )
+                else:
+                    return self._client.custom_objects.patch_cluster_custom_object(
+                        group=group,
+                        version=version,
+                        plural=plural,
+                        name=name,
+                        body=body
+                    )
+            raise
+
+# NAMESPACE MANAGER WITH CLEANUP
+
+class NamespaceManager:
+    """Manage namespaces with safe cleanup."""
+    
+    PROTECTED_NAMESPACES = {
+        'default', 'kube-system', 'kube-public', 'kube-node-lease'
+    }
+    
+    def __init__(self, k8s_client: KubernetesClient):
+        self._client = k8s_client
+    
+    def delete_namespace(
+        self,
+        name: str,
+        force: bool = False,
+        timeout: int = 300
+    ) -> bool:
+        """Delete namespace with safety checks."""
+        if name in self.PROTECTED_NAMESPACES and not force:
+            raise ValueError(f"Cannot delete protected namespace: {name}")
+        
+        try:
+            self._client.core_v1.delete_namespace(name=name)
+        except ApiException as e:
+            if e.status == 404:
+                return True  # Already deleted
+            raise
+        
+        # Wait for deletion
+        start_time = time.time()
+        while time.time() - start_time < timeout:
+            try:
+                self._client.core_v1.read_namespace(name=name)
+                time.sleep(5)
+            except ApiException as e:
+                if e.status == 404:
+                    return True
+                raise
+        
+        return False
+```
+
+---
+
+# 🏁 Phase 4 Summary
+
+You now have three levels of examples for Cloud & DevOps topics:
+
+| Topic | Beginner | Intermediate | Advanced |
+|-------|----------|--------------|----------|
+| Boto3 Basics | Clients, S3, EC2 | Pagination, waiters | Retry, managers |
+| AWS Services | List, get operations | CRUD, filtering | Production wrappers |
+| Kubernetes Client | Load config, list pods | CRUD, watch, exec | Multi-cluster, managers |
+| K8s Resources | Pods, namespaces | Deployments, ConfigMaps | Custom resources |
+
+**Next:** Continue to [Phase 5 - Advanced Python](./phase-5-advanced.md) for testing, mocking, and CLI development!
