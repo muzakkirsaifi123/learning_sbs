@@ -135,8 +135,54 @@ extra_javascript:
 nav:
   - Home: index.md
   - Tags: tags.md
-  - Self: self
-  - Notion: notion
+  - Self:
+      - self/index.md
+      - Kubernetes Operators:
+          - Kubernetes Operator: self/kubernetes_operators/kubernetes_operator.md
+      - Roadmap:
+          - Overview: self/roadmap/README.md
+          - Postgres Namespace User: self/roadmap/postgres-namespace-user.md
+          - Story 1780 - Postgres Role Cleanup: self/roadmap/story-1780-postgres-role-cleanup.md
+          - Testing: self/roadmap/tesing.md
+          - Python Roadmap:
+              - Overview: self/roadmap/python-roadmap/README.md
+              - Phase 1 - Foundations: self/roadmap/python-roadmap/phase-1-foundations.md
+              - Phase 2 - Data Handling: self/roadmap/python-roadmap/phase-2-data-handling.md
+              - Phase 3 - OOP Patterns: self/roadmap/python-roadmap/phase-3-oop-patterns.md
+              - Phase 4 - Cloud DevOps: self/roadmap/python-roadmap/phase-4-cloud-devops.md
+              - Phase 5 - Advanced: self/roadmap/python-roadmap/phase-5-advanced.md
+              - Exercises:
+                  - Phase 1: self/roadmap/python-roadmap/exercises/phase-1/README.md
+                  - Phase 2: self/roadmap/python-roadmap/exercises/phase-2/README.md
+                  - Phase 3: self/roadmap/python-roadmap/exercises/phase-3/README.md
+                  - Phase 4: self/roadmap/python-roadmap/exercises/phase-4/README.md
+                  - Phase 5: self/roadmap/python-roadmap/exercises/phase-5/README.md
+  - Notion:
+      - notion/index.md
+      - Kubernetes:
+          - Kubernetes: notion/kubernetes.md
+          - K8sgpt: notion/kubernetes/k8sgpt.md
+          - Network - Security:
+              - Overview: notion/kubernetes/network-security.md
+              - Istio and Mesh (Basic Q&A): notion/kubernetes/network-security/istio-and-mesh-basic-qa-and-confusion-before-start.md
+              - Istio Practice Lab: notion/kubernetes/network-security/istio-practice-lab-theory-.md
+          - Kubernetes Operator:
+              - Overview: notion/kubernetes/kubernetes-operator.md
+              - Operator Lab: notion/kubernetes/kubernetes-operator/operator-lab.md
+          - Helm:
+              - Overview: notion/kubernetes/helm.md
+              - Helm Upgrade: notion/kubernetes/helm/helm-upgrade.md
+              - How to use Helm Plugin: notion/kubernetes/helm/how-to-use-the-helm-plugin.md
+          - Mongo Atlas Operator: notion/kubernetes/mongo-atlas-operator.md
+      - Kafka:
+          - Overview: notion/kafka.md
+          - Kafka Notes: notion/kafka/kafka.md
+          - MSK-Kafka-CP Schema Flow: notion/kafka/complete-flow-of-msk-kafka-cp-schema.md
+      - Radar:
+          - Overview: notion/radar.md
+          - Radar-MongoAtlas Flow: notion/radar/radar-mongoatlas-flow.md
+      - Net: notion/net.md
+      - Keycloak: notion/keycloak.md
 
 plugins:
   - tags

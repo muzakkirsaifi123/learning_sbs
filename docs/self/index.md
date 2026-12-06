@@ -1,5 +1,17 @@
-# Self-Written Notes
+# Self-Written Notes ✍️
 
-> These are notes and documentation I've written directly, not imported from Notion.
+> Notes and documentation written directly in GitHub.
 
-Browse the sections below to explore my self-written learning content.
+## Categories
+
+<div class="grid cards" markdown>
+
+-   :material-kubernetes: **[Kubernetes Operators](kubernetes_operators/kubernetes_operator.md)**
+    
+    Learning notes on building Kubernetes Operators
+
+-   :material-road-variant: **[Roadmap](roadmap/README.md)**
+    
+    Project roadmaps and planning documents
+
+</div>

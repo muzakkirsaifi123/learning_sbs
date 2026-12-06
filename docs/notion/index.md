@@ -1,5 +1,25 @@
-# Notion Notes
+# Notion Notes 📝
 
-> These are notes imported from my Notion workspace.
+> Notes imported from my Notion workspace.
 
-Browse the sections below to explore my Notion-based learning content.
+## Categories
+
+<div class="grid cards" markdown>
+
+-   :material-kubernetes: **[Kubernetes](kubernetes.md)**
+    
+    Kubernetes, Helm, Operators, Istio, and more
+
+-   :material-apache-kafka: **[Kafka](kafka.md)**
+    
+    Apache Kafka, MSK, Schema Registry
+
+-   :material-radar: **[Radar](radar.md)**
+    
+    Radar and MongoDB Atlas integration
+
+-   :material-shield-key: **[Keycloak](keycloak.md)**
+    
+    Identity and access management
+
+</div>
