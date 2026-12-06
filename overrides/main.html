@@ -1,23 +1,150 @@
 {% extends "base.html" %}
 
-{% block announce %}
-  🚀 <strong>Work in Progress</strong> — New notes being added regularly! Check out the <a href="{{ 'self/roadmap/python-roadmap/README/' | url }}">Python Roadmap</a> for my current focus.
+{# Reading Progress Bar #}
+{% block extrahead %}
+  {{ super() }}
+  <style>
+    .reading-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--md-accent-fg-color), #06b6d4);
+      z-index: 9999;
+      transition: width 0.1s linear;
+    }
+  </style>
 {% endblock %}
 
+{# Announcement Banner #}
+{% block announce %}
+  🚀 <strong>Learning in Public</strong> — Building knowledge one note at a time! 
+  <a href="{{ 'self/roadmap/python-roadmap/README/' | url }}">
+    Check out the Python Roadmap →
+  </a>
+{% endblock %}
+
+{# Content with Source Badge and Reading Time #}
 {% block content %}
-{% if page.file and page.file.src_path %}
-  {% set path = page.file.src_path %}
-  
-  {% if path.startswith('notion/') %}
-    <div class="source-badge source-notion">
-      <span>📝</span> Source: <strong>Notion</strong>
-    </div>
-  {% elif path.startswith('self/') %}
-    <div class="source-badge source-self">
-      <span>✍️</span> Source: <strong>Self</strong>
+  {# Reading Progress Bar Element #}
+  <div class="reading-progress" id="reading-progress"></div>
+
+  {% if page.file and page.file.src_path %}
+    {% set path = page.file.src_path %}
+    
+    {# Source Badge and Page Meta Container #}
+    <div class="page-header-meta">
+      {# Source Badge #}
+      {% if path.startswith('notion/') %}
+        <div class="source-badge source-notion">
+          <span>📝</span> Imported from <strong>Notion</strong>
+        </div>
+      {% elif path.startswith('self/') %}
+        <div class="source-badge source-self">
+          <span>✍️</span> Written in <strong>GitHub</strong>
+        </div>
+      {% endif %}
+      
+      {# Reading Time Estimate #}
+      {% if page.content %}
+        {% set words = page.content | striptags | wordcount %}
+        {% set reading_time = (words / 200) | round(0, 'ceil') | int %}
+        {% if reading_time > 0 %}
+          <span class="reading-time">{{ reading_time }} min read</span>
+        {% endif %}
+      {% endif %}
     </div>
   {% endif %}
-{% endif %}
 
-{{ super() }}
+  {{ super() }}
+{% endblock %}
+
+{# Enhanced Footer with Related Pages #}
+{% block footer %}
+  {{ super() }}
+{% endblock %}
+
+{# JavaScript for Reading Progress and Keyboard Shortcuts #}
+{% block scripts %}
+  {{ super() }}
+  <script>
+    // Reading Progress Bar
+    document.addEventListener('DOMContentLoaded', function() {
+      const progressBar = document.getElementById('reading-progress');
+      
+      if (progressBar) {
+        window.addEventListener('scroll', function() {
+          const scrollTop = window.scrollY;
+          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+          const progress = (scrollTop / docHeight) * 100;
+          progressBar.style.width = Math.min(progress, 100) + '%';
+        });
+      }
+
+      // Keyboard Shortcuts
+      document.addEventListener('keydown', function(e) {
+        // Press '/' to focus search
+        if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
+          const searchInput = document.querySelector('.md-search__input');
+          if (searchInput && document.activeElement !== searchInput) {
+            e.preventDefault();
+            searchInput.focus();
+          }
+        }
+        
+        // Press 'h' to go home
+        if (e.key === 'h' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
+          window.location.href = '{{ config.site_url }}';
+        }
+        
+        // Press 't' to toggle theme
+        if (e.key === 't' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
+          const toggle = document.querySelector('[data-md-component="palette"] button');
+          if (toggle) toggle.click();
+        }
+      });
+
+      // Show keyboard shortcut hint on first visit
+      if (!localStorage.getItem('shortcuts-seen')) {
+        const hint = document.createElement('div');
+        hint.className = 'shortcuts-hint visible';
+        hint.innerHTML = `
+          <strong>⌨️ Keyboard Shortcuts</strong><br>
+          <kbd>/</kbd> Search &nbsp;
+          <kbd>h</kbd> Home &nbsp;
+          <kbd>t</kbd> Toggle theme
+        `;
+        document.body.appendChild(hint);
+        
+        setTimeout(() => {
+          hint.classList.remove('visible');
+          setTimeout(() => hint.remove(), 300);
+        }, 5000);
+        
+        localStorage.setItem('shortcuts-seen', 'true');
+      }
+
+      // Add copy feedback
+      document.querySelectorAll('.md-clipboard').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const originalTitle = this.title;
+          this.title = 'Copied!';
+          setTimeout(() => { this.title = originalTitle; }, 2000);
+        });
+      });
+
+      // Smooth scroll for anchor links
+      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function(e) {
+          const target = document.querySelector(this.getAttribute('href'));
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            history.pushState(null, null, this.getAttribute('href'));
+          }
+        });
+      });
+    });
+  </script>
 {% endblock %}
