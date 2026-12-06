@@ -1680,3 +1680,2330 @@ This is essentially what `config_merger_demo` does!
 ---
 
 **Next Phase**: [Phase 3: OOP & Design Patterns](./phase-3-oop-patterns.md)
+
+
+---
+
+# 🎓 BEGINNER / INTERMEDIATE / ADVANCED EXAMPLES
+
+The following sections provide three levels of examples for each topic covered in Phase 2. This allows you to progressively deepen your understanding without searching the internet.
+
+---
+
+## File I/O - Three Level Examples
+
+### 🟢 Beginner Level - Basic File Operations
+
+```python
+# READING FILES
+
+# Method 1: Open, read, close (not recommended)
+file = open('config.txt', 'r')
+content = file.read()
+file.close()  # Must remember to close!
+
+# Method 2: Using 'with' statement (RECOMMENDED)
+# File is automatically closed when block ends
+with open('config.txt', 'r') as file:
+    content = file.read()
+print(content)
+
+# Read entire file as one string
+with open('config.txt', 'r') as f:
+    text = f.read()
+
+# Read file line by line into a list
+with open('config.txt', 'r') as f:
+    lines = f.readlines()
+# lines = ['line1\n', 'line2\n', 'line3\n']
+
+# Read file line by line (memory efficient)
+with open('config.txt', 'r') as f:
+    for line in f:
+        print(line.strip())  # strip() removes newline
+
+# WRITING FILES
+
+# Write a string to a file (creates or overwrites)
+with open('output.txt', 'w') as f:
+    f.write('Hello, World!')
+
+# Write multiple lines
+lines = ['line 1', 'line 2', 'line 3']
+with open('output.txt', 'w') as f:
+    for line in lines:
+        f.write(line + '\n')
+
+# Or use writelines (doesn't add newlines automatically)
+with open('output.txt', 'w') as f:
+    f.writelines([line + '\n' for line in lines])
+
+# Append to file (adds to end, doesn't overwrite)
+with open('log.txt', 'a') as f:
+    f.write('New log entry\n')
+
+# FILE MODES
+# 'r'  - Read (default)
+# 'w'  - Write (creates new or overwrites)
+# 'a'  - Append (adds to end)
+# 'x'  - Exclusive create (fails if file exists)
+# 'b'  - Binary mode (add to other modes, e.g., 'rb')
+# '+'  - Read and write (add to other modes, e.g., 'r+')
+```
+
+### 🟡 Intermediate Level - File Handling Patterns
+
+```python
+# ENCODING - Always specify for text files
+with open('config.yml', 'r', encoding='utf-8') as f:
+    content = f.read()
+
+with open('output.yml', 'w', encoding='utf-8') as f:
+    f.write(content)
+
+# READING LARGE FILES EFFICIENTLY
+def process_large_file(filepath):
+    """Process file line by line without loading all into memory."""
+    with open(filepath, 'r', encoding='utf-8') as f:
+        for line_num, line in enumerate(f, 1):
+            # Process each line
+            if 'error' in line.lower():
+                print(f"Line {line_num}: {line.strip()}")
+
+# Read in chunks (for very large files)
+def read_in_chunks(filepath, chunk_size=8192):
+    """Read file in chunks."""
+    with open(filepath, 'r', encoding='utf-8') as f:
+        while True:
+            chunk = f.read(chunk_size)
+            if not chunk:
+                break
+            yield chunk
+
+# BINARY FILES
+# Read binary
+with open('image.png', 'rb') as f:
+    data = f.read()
+
+# Write binary
+with open('output.png', 'wb') as f:
+    f.write(data)
+
+# FILE POSITION
+with open('data.txt', 'r') as f:
+    content = f.read(10)      # Read first 10 chars
+    position = f.tell()       # Get current position
+    f.seek(0)                 # Go back to start
+    f.seek(5)                 # Go to position 5
+    f.seek(0, 2)              # Go to end (2 = from end)
+
+# SAFE FILE OPERATIONS WITH ERROR HANDLING
+def safe_read_file(filepath, default=""):
+    """Read file with error handling."""
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            return f.read()
+    except FileNotFoundError:
+        print(f"File not found: {filepath}")
+        return default
+    except PermissionError:
+        print(f"Permission denied: {filepath}")
+        return default
+    except Exception as e:
+        print(f"Error reading {filepath}: {e}")
+        return default
+
+# ATOMIC WRITES (for safe config updates)
+import os
+import tempfile
+
+def atomic_write(filepath, content):
+    """Write file atomically to prevent corruption."""
+    # Write to temp file first
+    dir_name = os.path.dirname(filepath)
+    with tempfile.NamedTemporaryFile(
+        mode='w',
+        dir=dir_name,
+        delete=False,
+        encoding='utf-8'
+    ) as temp_file:
+        temp_file.write(content)
+        temp_path = temp_file.name
+    
+    # Rename temp to target (atomic on most systems)
+    os.replace(temp_path, filepath)
+
+# MULTIPLE FILES with single with statement
+with open('input.txt', 'r') as infile, open('output.txt', 'w') as outfile:
+    for line in infile:
+        outfile.write(line.upper())
+```
+
+### 🔴 Advanced Level - Production File Handling
+
+```python
+from pathlib import Path
+from typing import Iterator, Optional, Any
+import tempfile
+import os
+import fcntl  # Unix file locking
+from contextlib import contextmanager
+from dataclasses import dataclass
+import hashlib
+
+# FILE LOCKING (Unix)
+@contextmanager
+def file_lock(filepath: str, exclusive: bool = True):
+    """Context manager for file locking."""
+    lock_path = filepath + '.lock'
+    lock_file = open(lock_path, 'w')
+    try:
+        fcntl.flock(
+            lock_file.fileno(),
+            fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+        )
+        yield
+    finally:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+        lock_file.close()
+
+# Usage
+def update_config_safely(filepath: str, updates: dict):
+    """Update config file with locking."""
+    with file_lock(filepath):
+        # Read current config
+        with open(filepath, 'r') as f:
+            config = yaml.safe_load(f)
+        
+        # Update
+        config.update(updates)
+        
+        # Write back
+        with open(filepath, 'w') as f:
+            yaml.dump(config, f)
+
+# STREAMING FILE PROCESSING
+class FileProcessor:
+    """Stream process large files."""
+    
+    def __init__(self, filepath: str, chunk_size: int = 65536):
+        self.filepath = filepath
+        self.chunk_size = chunk_size
+    
+    def lines(self) -> Iterator[str]:
+        """Yield lines one at a time."""
+        with open(self.filepath, 'r', encoding='utf-8') as f:
+            for line in f:
+                yield line.rstrip('\n')
+    
+    def chunks(self) -> Iterator[bytes]:
+        """Yield chunks of bytes."""
+        with open(self.filepath, 'rb') as f:
+            while chunk := f.read(self.chunk_size):
+                yield chunk
+    
+    def compute_hash(self, algorithm: str = 'sha256') -> str:
+        """Compute file hash without loading entire file."""
+        hasher = hashlib.new(algorithm)
+        for chunk in self.chunks():
+            hasher.update(chunk)
+        return hasher.hexdigest()
+
+# TEMPORARY FILE PATTERNS
+@contextmanager
+def temp_file_path(suffix: str = '', prefix: str = 'tmp_'):
+    """Create temporary file, yield path, delete after use."""
+    fd, path = tempfile.mkstemp(suffix=suffix, prefix=prefix)
+    try:
+        os.close(fd)
+        yield Path(path)
+    finally:
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+# Usage
+with temp_file_path(suffix='.yml') as temp_path:
+    temp_path.write_text("temp content")
+    # Use temp file...
+# File automatically deleted
+
+# BACKUP BEFORE MODIFY PATTERN
+class SafeFileModifier:
+    """Safely modify files with backup."""
+    
+    def __init__(self, filepath: str, backup_suffix: str = '.bak'):
+        self.filepath = Path(filepath)
+        self.backup_path = Path(str(filepath) + backup_suffix)
+        self._backed_up = False
+    
+    def __enter__(self):
+        # Create backup
+        if self.filepath.exists():
+            import shutil
+            shutil.copy2(self.filepath, self.backup_path)
+            self._backed_up = True
+        return self
+    
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is not None:
+            # Error occurred - restore from backup
+            if self._backed_up and self.backup_path.exists():
+                import shutil
+                shutil.copy2(self.backup_path, self.filepath)
+                print(f"Restored from backup: {self.backup_path}")
+        else:
+            # Success - remove backup
+            if self.backup_path.exists():
+                self.backup_path.unlink()
+        return False  # Don't suppress exceptions
+    
+    def read(self) -> str:
+        return self.filepath.read_text(encoding='utf-8')
+    
+    def write(self, content: str) -> None:
+        self.filepath.write_text(content, encoding='utf-8')
+
+# Usage
+with SafeFileModifier('config.yml') as modifier:
+    content = modifier.read()
+    # Modify content
+    modified = content.replace('old', 'new')
+    modifier.write(modified)
+# If error occurs, original is restored from backup
+
+# WATCH FILE CHANGES
+import time
+from typing import Callable
+
+def watch_file(
+    filepath: str,
+    callback: Callable[[str], None],
+    interval: float = 1.0
+):
+    """Watch file for changes and call callback."""
+    path = Path(filepath)
+    last_mtime = path.stat().st_mtime if path.exists() else 0
+    
+    while True:
+        try:
+            current_mtime = path.stat().st_mtime
+            if current_mtime != last_mtime:
+                last_mtime = current_mtime
+                callback(str(path))
+        except FileNotFoundError:
+            pass
+        time.sleep(interval)
+```
+
+---
+
+## pathlib Module - Three Level Examples
+
+### 🟢 Beginner Level - Basic Path Operations
+
+```python
+from pathlib import Path
+
+# CREATING PATHS
+# Current file's directory
+current_dir = Path('.')                    # Current directory
+home_dir = Path.home()                     # User's home directory
+cwd = Path.cwd()                           # Current working directory
+
+# Create from string
+config_path = Path('/home/user/project/config.yml')
+relative_path = Path('config/settings.yml')
+
+# COMBINING PATHS (use / operator)
+project_root = Path('/home/user/project')
+config_path = project_root / 'config' / 'settings.yml'
+# Same as: project_root.joinpath('config', 'settings.yml')
+
+# PATH PROPERTIES
+path = Path('/home/user/project/config.yml')
+
+print(path.name)      # 'config.yml' (filename)
+print(path.stem)      # 'config' (filename without extension)
+print(path.suffix)    # '.yml' (extension)
+print(path.parent)    # Path('/home/user/project')
+print(path.parts)     # ('/', 'home', 'user', 'project', 'config.yml')
+
+# EXISTENCE CHECKS
+path = Path('config.yml')
+
+path.exists()         # True if path exists
+path.is_file()        # True if it's a file
+path.is_dir()         # True if it's a directory
+
+# READING AND WRITING
+path = Path('output.txt')
+
+# Write text
+path.write_text('Hello, World!')
+
+# Read text
+content = path.read_text()
+print(content)  # 'Hello, World!'
+
+# Write bytes
+path.write_bytes(b'binary data')
+
+# Read bytes
+data = path.read_bytes()
+
+# CREATING DIRECTORIES
+new_dir = Path('output/logs')
+new_dir.mkdir()                    # Create (fails if parent missing)
+new_dir.mkdir(parents=True)        # Create parent directories too
+new_dir.mkdir(exist_ok=True)       # Don't error if exists
+new_dir.mkdir(parents=True, exist_ok=True)  # Both
+```
+
+### 🟡 Intermediate Level - Path Patterns and Globbing
+
+```python
+from pathlib import Path
+
+# FINDING FILES WITH GLOB
+project_dir = Path('.')
+
+# Find all YAML files in current directory
+for yml_file in project_dir.glob('*.yml'):
+    print(yml_file)
+
+# Find all YAML files recursively (subdirectories too)
+for yml_file in project_dir.glob('**/*.yml'):
+    print(yml_file)
+
+# Or use rglob for recursive (same as glob('**/*'))
+for yml_file in project_dir.rglob('*.yml'):
+    print(yml_file)
+
+# Multiple patterns
+for file in project_dir.glob('inventory_*.yml'):
+    print(file)
+
+# LIST DIRECTORY CONTENTS
+for item in project_dir.iterdir():
+    if item.is_file():
+        print(f"File: {item.name}")
+    elif item.is_dir():
+        print(f"Dir: {item.name}")
+
+# FILE INFORMATION
+path = Path('config.yml')
+
+# File stats
+stats = path.stat()
+print(f"Size: {stats.st_size} bytes")
+print(f"Modified: {stats.st_mtime}")  # Unix timestamp
+
+# More readable modification time
+from datetime import datetime
+mtime = datetime.fromtimestamp(stats.st_mtime)
+print(f"Modified: {mtime}")
+
+# RESOLVING PATHS
+relative = Path('../config/settings.yml')
+absolute = relative.resolve()  # Full absolute path
+
+# Check if path is absolute
+Path('/home/user').is_absolute()  # True
+Path('config.yml').is_absolute()  # False
+
+# Get relative path from one path to another
+base = Path('/home/user/project')
+target = Path('/home/user/project/config/settings.yml')
+relative = target.relative_to(base)  # Path('config/settings.yml')
+
+# FILE OPERATIONS
+source = Path('config.yml')
+dest = Path('config_backup.yml')
+
+# Rename (move)
+source.rename(dest)
+
+# Delete file
+Path('temp.txt').unlink()
+Path('temp.txt').unlink(missing_ok=True)  # Don't error if missing
+
+# Delete empty directory
+Path('empty_dir').rmdir()
+
+# MATCHING PATTERNS
+path = Path('inventory_production.yml')
+
+# Match against pattern
+path.match('*.yml')           # True
+path.match('inventory_*.yml') # True
+path.match('*.json')          # False
+
+# PRACTICAL EXAMPLE: Find all inventory files
+def find_inventories(base_dir: str) -> list[Path]:
+    """Find all inventory YAML files."""
+    base = Path(base_dir)
+    return sorted(base.glob('inventory_*.yml'))
+
+inventories = find_inventories('.')
+for inv in inventories:
+    env_name = inv.stem.replace('inventory_', '')
+    print(f"Found: {env_name} -> {inv}")
+```
+
+### 🔴 Advanced Level - Production Path Patterns
+
+```python
+from pathlib import Path
+from typing import Iterator, Optional, List
+from dataclasses import dataclass
+from datetime import datetime
+import shutil
+import os
+
+@dataclass
+class FileInfo:
+    """Detailed file information."""
+    path: Path
+    size: int
+    modified: datetime
+    is_symlink: bool = False
+    
+    @classmethod
+    def from_path(cls, path: Path) -> 'FileInfo':
+        stat = path.stat()
+        return cls(
+            path=path,
+            size=stat.st_size,
+            modified=datetime.fromtimestamp(stat.st_mtime),
+            is_symlink=path.is_symlink()
+        )
+
+class ProjectPaths:
+    """Centralized path management for a project."""
+    
+    def __init__(self, root: str | Path):
+        self.root = Path(root).resolve()
+    
+    @property
+    def config_dir(self) -> Path:
+        return self.root / 'config'
+    
+    @property
+    def output_dir(self) -> Path:
+        return self.root / 'output'
+    
+    @property
+    def templates_dir(self) -> Path:
+        return self.root / 'templates'
+    
+    def ensure_dirs(self) -> None:
+        """Create all required directories."""
+        for dir_path in [self.config_dir, self.output_dir, self.templates_dir]:
+            dir_path.mkdir(parents=True, exist_ok=True)
+    
+    def find_configs(self, pattern: str = '*.yml') -> List[Path]:
+        """Find all config files matching pattern."""
+        return sorted(self.config_dir.glob(pattern))
+    
+    def get_output_path(self, name: str) -> Path:
+        """Get path for output file, ensuring directory exists."""
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        return self.output_dir / name
+
+# RECURSIVE DIRECTORY OPERATIONS
+def find_files_recursive(
+    root: Path,
+    pattern: str = '*',
+    exclude_dirs: Optional[List[str]] = None
+) -> Iterator[Path]:
+    """
+    Find files recursively with exclusions.
+    
+    Args:
+        root: Starting directory
+        pattern: Glob pattern for files
+        exclude_dirs: Directory names to skip
+    """
+    exclude_dirs = exclude_dirs or ['.git', '__pycache__', 'node_modules']
+    
+    for path in root.iterdir():
+        if path.is_dir():
+            if path.name not in exclude_dirs:
+                yield from find_files_recursive(path, pattern, exclude_dirs)
+        elif path.match(pattern):
+            yield path
+
+# SAFE PATH OPERATIONS
+class SafePath:
+    """Path wrapper with safety checks."""
+    
+    def __init__(self, path: str | Path, base_dir: Optional[Path] = None):
+        self.path = Path(path)
+        self.base_dir = base_dir
+    
+    def _validate(self) -> None:
+        """Validate path is within base directory (prevent path traversal)."""
+        if self.base_dir:
+            try:
+                self.path.resolve().relative_to(self.base_dir.resolve())
+            except ValueError:
+                raise ValueError(f"Path {self.path} is outside base directory")
+    
+    def read(self) -> str:
+        """Safely read file."""
+        self._validate()
+        return self.path.read_text(encoding='utf-8')
+    
+    def write(self, content: str) -> None:
+        """Safely write file."""
+        self._validate()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(content, encoding='utf-8')
+
+# DIRECTORY SYNCHRONIZATION
+def sync_directories(
+    source: Path,
+    target: Path,
+    pattern: str = '*',
+    delete_extra: bool = False
+) -> dict:
+    """
+    Sync files from source to target directory.
+    
+    Returns dict with counts of copied, updated, deleted files.
+    """
+    result = {'copied': 0, 'updated': 0, 'deleted': 0}
+    
+    # Ensure target exists
+    target.mkdir(parents=True, exist_ok=True)
+    
+    # Track files in source
+    source_files = set()
+    
+    # Copy/update files from source
+    for src_file in source.rglob(pattern):
+        if src_file.is_file():
+            rel_path = src_file.relative_to(source)
+            source_files.add(rel_path)
+            tgt_file = target / rel_path
+            
+            # Check if needs update
+            needs_copy = False
+            if not tgt_file.exists():
+                needs_copy = True
+                result['copied'] += 1
+            elif src_file.stat().st_mtime > tgt_file.stat().st_mtime:
+                needs_copy = True
+                result['updated'] += 1
+            
+            if needs_copy:
+                tgt_file.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_file, tgt_file)
+    
+    # Delete extra files in target
+    if delete_extra:
+        for tgt_file in target.rglob(pattern):
+            if tgt_file.is_file():
+                rel_path = tgt_file.relative_to(target)
+                if rel_path not in source_files:
+                    tgt_file.unlink()
+                    result['deleted'] += 1
+    
+    return result
+
+# TEMPORARY DIRECTORY PATTERN
+from contextlib import contextmanager
+import tempfile
+
+@contextmanager
+def temp_copy(source: Path):
+    """Create temporary copy of a directory."""
+    with tempfile.TemporaryDirectory() as temp_dir:
+        temp_path = Path(temp_dir) / source.name
+        shutil.copytree(source, temp_path)
+        yield temp_path
+        # Automatically cleaned up when context exits
+
+# Usage
+with temp_copy(Path('config')) as temp_config:
+    # Modify temp_config safely
+    # Changes won't affect original
+    pass
+```
+
+---
+
+## YAML Handling (ruamel.yaml) - Three Level Examples
+
+### 🟢 Beginner Level - Basic YAML Operations
+
+```python
+from ruamel.yaml import YAML
+
+# CREATE YAML INSTANCE
+yaml = YAML()
+
+# READING YAML FROM FILE
+with open('config.yml', 'r') as f:
+    data = yaml.load(f)
+
+# data is now a dictionary
+print(data['name'])           # Access like a dict
+print(data.get('missing'))    # Returns None if missing
+print(data.get('missing', 'default'))  # With default value
+
+# WRITING YAML TO FILE
+data = {
+    'name': 'nginx',
+    'version': '1.25.0',
+    'replicas': 3,
+    'enabled': True
+}
+
+with open('output.yml', 'w') as f:
+    yaml.dump(data, f)
+
+# OUTPUT FILE:
+# name: nginx
+# version: 1.25.0
+# replicas: 3
+# enabled: true
+
+# READING YAML FROM STRING
+from io import StringIO
+
+yaml_string = """
+name: nginx
+version: 1.25.0
+replicas: 3
+"""
+
+data = yaml.load(StringIO(yaml_string))
+print(data['name'])  # 'nginx'
+
+# WRITING YAML TO STRING
+stream = StringIO()
+yaml.dump(data, stream)
+yaml_string = stream.getvalue()
+print(yaml_string)
+
+# NESTED DATA
+config = """
+inventory:
+  envName: production
+  cluster:
+    size: large
+    nodeCount: 5
+  features:
+    monitoring: true
+    logging: true
+"""
+
+data = yaml.load(StringIO(config))
+print(data['inventory']['envName'])       # 'production'
+print(data['inventory']['cluster']['size'])  # 'large'
+```
+
+### 🟡 Intermediate Level - YAML Configuration and Preservation
+
+```python
+from ruamel.yaml import YAML
+from pathlib import Path
+from io import StringIO
+
+# CONFIGURE YAML INSTANCE FOR BEST RESULTS
+def create_yaml() -> YAML:
+    """Create properly configured YAML instance."""
+    yaml = YAML()
+    yaml.preserve_quotes = True      # Keep original quote style
+    yaml.default_flow_style = False  # Use block style (readable)
+    yaml.indent(mapping=2, sequence=4, offset=2)
+    yaml.width = 4096                # Prevent line wrapping
+    return yaml
+
+yaml = create_yaml()
+
+# PRESERVING COMMENTS (why we use ruamel.yaml!)
+yaml_with_comments = """
+# Main configuration
+name: nginx
+version: 1.25.0  # Latest stable
+
+# Cluster settings
+cluster:
+  size: large
+  nodeCount: 5
+"""
+
+data = yaml.load(StringIO(yaml_with_comments))
+
+# Modify data
+data['cluster']['nodeCount'] = 10
+
+# Comments are preserved when writing back!
+stream = StringIO()
+yaml.dump(data, stream)
+print(stream.getvalue())
+# Output keeps comments!
+
+# SAFE NESTED ACCESS
+def get_nested(data: dict, *keys, default=None):
+    """Safely get nested dict value."""
+    for key in keys:
+        if isinstance(data, dict):
+            data = data.get(key)
+        else:
+            return default
+        if data is None:
+            return default
+    return data
+
+config = {
+    'inventory': {
+        'cluster': {
+            'size': 'large'
+        }
+    }
+}
+
+size = get_nested(config, 'inventory', 'cluster', 'size')  # 'large'
+missing = get_nested(config, 'inventory', 'missing', 'key')  # None
+with_default = get_nested(config, 'missing', default='default')  # 'default'
+
+# MODIFYING YAML IN PLACE
+def update_yaml_file(filepath: str, updates: dict) -> None:
+    """Update YAML file while preserving formatting."""
+    yaml = create_yaml()
+    path = Path(filepath)
+    
+    # Load
+    with open(path, 'r') as f:
+        data = yaml.load(f)
+    
+    # Update (simple version - overwrites keys)
+    data.update(updates)
+    
+    # Save
+    with open(path, 'w') as f:
+        yaml.dump(data, f)
+
+# MULTI-DOCUMENT YAML
+multi_doc = """
+---
+name: nginx
+version: 1.25
+---
+name: istio
+version: 1.20
+---
+name: prometheus
+version: 2.47
+"""
+
+yaml = YAML()
+documents = list(yaml.load_all(StringIO(multi_doc)))
+# documents = [{'name': 'nginx', ...}, {'name': 'istio', ...}, ...]
+
+for doc in documents:
+    print(f"{doc['name']}: {doc['version']}")
+
+# YAML ANCHORS AND ALIASES (DRY configuration)
+yaml_with_anchors = """
+defaults: &defaults
+  timeout: 30
+  retries: 3
+
+production:
+  <<: *defaults      # Merge defaults
+  environment: prod
+  replicas: 5
+
+development:
+  <<: *defaults      # Merge defaults
+  environment: dev
+  replicas: 1
+"""
+
+data = yaml.load(StringIO(yaml_with_anchors))
+print(data['production']['timeout'])  # 30 (from defaults)
+print(data['production']['replicas']) # 5 (overridden)
+```
+
+### 🔴 Advanced Level - Production YAML Patterns
+
+```python
+from ruamel.yaml import YAML
+from ruamel.yaml.comments import CommentedMap, CommentedSeq
+from pathlib import Path
+from typing import Any, Dict, Optional, Iterator
+from io import StringIO
+import os
+import re
+
+class YAMLConfig:
+    """Production YAML configuration handler."""
+    
+    def __init__(self):
+        self._yaml = YAML()
+        self._yaml.preserve_quotes = True
+        self._yaml.default_flow_style = False
+        self._yaml.indent(mapping=2, sequence=4, offset=2)
+        self._yaml.width = 4096
+        self._data: Dict[str, Any] = {}
+        self._filepath: Optional[Path] = None
+    
+    def load(self, filepath: str | Path) -> 'YAMLConfig':
+        """Load YAML file."""
+        self._filepath = Path(filepath)
+        with open(self._filepath, 'r', encoding='utf-8') as f:
+            self._data = self._yaml.load(f) or {}
+        return self
+    
+    def load_string(self, content: str) -> 'YAMLConfig':
+        """Load from YAML string."""
+        self._data = self._yaml.load(StringIO(content)) or {}
+        return self
+    
+    def save(self, filepath: Optional[str | Path] = None) -> None:
+        """Save to YAML file."""
+        path = Path(filepath) if filepath else self._filepath
+        if not path:
+            raise ValueError("No filepath specified")
+        
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, 'w', encoding='utf-8') as f:
+            self._yaml.dump(self._data, f)
+    
+    def to_string(self) -> str:
+        """Convert to YAML string."""
+        stream = StringIO()
+        self._yaml.dump(self._data, stream)
+        return stream.getvalue()
+    
+    def get(self, *keys, default=None) -> Any:
+        """Safely get nested value."""
+        data = self._data
+        for key in keys:
+            if isinstance(data, dict):
+                data = data.get(key)
+            else:
+                return default
+            if data is None:
+                return default
+        return data
+    
+    def set(self, *keys, value: Any) -> None:
+        """Set nested value, creating intermediate dicts as needed."""
+        if not keys:
+            return
+        
+        data = self._data
+        for key in keys[:-1]:
+            if key not in data or not isinstance(data[key], dict):
+                data[key] = CommentedMap()
+            data = data[key]
+        data[keys[-1]] = value
+    
+    def delete(self, *keys) -> bool:
+        """Delete nested key. Returns True if deleted."""
+        if not keys:
+            return False
+        
+        data = self._data
+        for key in keys[:-1]:
+            if isinstance(data, dict) and key in data:
+                data = data[key]
+            else:
+                return False
+        
+        if isinstance(data, dict) and keys[-1] in data:
+            del data[keys[-1]]
+            return True
+        return False
+    
+    @property
+    def data(self) -> Dict[str, Any]:
+        """Get raw data."""
+        return self._data
+
+# ENVIRONMENT VARIABLE RESOLUTION
+class EnvResolvingYAMLConfig(YAMLConfig):
+    """YAML config with ${VAR} environment variable resolution."""
+    
+    _env_pattern = re.compile(r'\$\{([^}:]+)(?::-([^}]*))?\}')
+    
+    def _resolve_string(self, value: str) -> str:
+        """Replace ${VAR} or ${VAR:-default} with environment values."""
+        def replace(match):
+            var_name = match.group(1)
+            default = match.group(2)
+            env_value = os.environ.get(var_name)
+            
+            if env_value is not None:
+                return env_value
+            if default is not None:
+                return default
+            return match.group(0)  # Keep original if not found
+        
+        return self._env_pattern.sub(replace, value)
+    
+    def _resolve_recursive(self, data: Any) -> Any:
+        """Recursively resolve environment variables."""
+        if isinstance(data, dict):
+            return {k: self._resolve_recursive(v) for k, v in data.items()}
+        elif isinstance(data, list):
+            return [self._resolve_recursive(item) for item in data]
+        elif isinstance(data, str):
+            return self._resolve_string(data)
+        return data
+    
+    def resolve(self) -> 'EnvResolvingYAMLConfig':
+        """Resolve all environment variables in config."""
+        self._data = self._resolve_recursive(self._data)
+        return self
+
+# YAML SCHEMA VALIDATOR
+from jsonschema import validate, ValidationError
+
+class ValidatedYAMLConfig(YAMLConfig):
+    """YAML config with JSON Schema validation."""
+    
+    def __init__(self, schema: Optional[Dict] = None):
+        super().__init__()
+        self._schema = schema
+    
+    def set_schema(self, schema: Dict) -> 'ValidatedYAMLConfig':
+        """Set validation schema."""
+        self._schema = schema
+        return self
+    
+    def load_schema(self, filepath: str | Path) -> 'ValidatedYAMLConfig':
+        """Load schema from file."""
+        import json
+        with open(filepath, 'r') as f:
+            self._schema = json.load(f)
+        return self
+    
+    def validate(self) -> list[str]:
+        """Validate config against schema. Returns list of errors."""
+        if not self._schema:
+            return []
+        
+        errors = []
+        try:
+            validate(instance=dict(self._data), schema=self._schema)
+        except ValidationError as e:
+            path = ' -> '.join(str(p) for p in e.path)
+            errors.append(f"{path}: {e.message}" if path else e.message)
+        return errors
+    
+    def is_valid(self) -> bool:
+        """Check if config is valid."""
+        return len(self.validate()) == 0
+
+# YAML MERGER
+class YAMLMerger:
+    """Merge multiple YAML files with deep merge."""
+    
+    def __init__(self):
+        self._yaml = YAML()
+        self._yaml.preserve_quotes = True
+        self._result: Dict[str, Any] = {}
+    
+    def _deep_merge(self, base: Dict, overlay: Dict) -> Dict:
+        """Deep merge overlay into base."""
+        result = dict(base)
+        for key, value in overlay.items():
+            if (
+                key in result
+                and isinstance(result[key], dict)
+                and isinstance(value, dict)
+            ):
+                result[key] = self._deep_merge(result[key], value)
+            else:
+                result[key] = value
+        return result
+    
+    def merge_file(self, filepath: str | Path) -> 'YAMLMerger':
+        """Merge a YAML file into result."""
+        with open(filepath, 'r') as f:
+            data = self._yaml.load(f) or {}
+        self._result = self._deep_merge(self._result, dict(data))
+        return self
+    
+    def merge_dict(self, data: Dict) -> 'YAMLMerger':
+        """Merge a dictionary into result."""
+        self._result = self._deep_merge(self._result, data)
+        return self
+    
+    def result(self) -> Dict[str, Any]:
+        """Get merged result."""
+        return self._result
+    
+    def save(self, filepath: str | Path) -> None:
+        """Save merged result to file."""
+        with open(filepath, 'w') as f:
+            self._yaml.dump(self._result, f)
+
+# USAGE EXAMPLE
+# config = (
+#     EnvResolvingYAMLConfig()
+#     .load('config.yml')
+#     .resolve()
+# )
+# 
+# print(config.get('database', 'host'))
+# config.set('database', 'port', value=5432)
+# config.save()
+```
+
+---
+
+## JSON and JSON Schema - Three Level Examples
+
+### 🟢 Beginner Level - Basic JSON Operations
+
+```python
+import json
+
+# READING JSON FROM FILE
+with open('config.json', 'r') as f:
+    data = json.load(f)
+
+# data is now a Python dict/list
+print(data['name'])
+
+# WRITING JSON TO FILE
+data = {
+    'name': 'nginx',
+    'version': '1.25.0',
+    'replicas': 3,
+    'enabled': True,
+    'ports': [80, 443]
+}
+
+# Write with formatting (pretty print)
+with open('output.json', 'w') as f:
+    json.dump(data, f, indent=2)
+
+# OUTPUT:
+# {
+#   "name": "nginx",
+#   "version": "1.25.0",
+#   "replicas": 3,
+#   "enabled": true,
+#   "ports": [80, 443]
+# }
+
+# READING JSON FROM STRING
+json_string = '{"name": "nginx", "version": "1.25.0"}'
+data = json.loads(json_string)  # Note: loads() not load()
+print(data['name'])  # 'nginx'
+
+# WRITING JSON TO STRING
+json_string = json.dumps(data)         # Compact
+json_string = json.dumps(data, indent=2)  # Pretty
+
+# PYTHON TO JSON MAPPING
+# Python    ->  JSON
+# dict      ->  object {}
+# list      ->  array []
+# str       ->  string ""
+# int/float ->  number
+# True      ->  true
+# False     ->  false
+# None      ->  null
+
+# COMMON OPTIONS
+json.dumps(data, 
+    indent=2,           # Pretty print
+    sort_keys=True,     # Alphabetical keys
+    ensure_ascii=False, # Allow Unicode characters
+)
+```
+
+### 🟡 Intermediate Level - JSON Handling and Validation
+
+```python
+import json
+from pathlib import Path
+from typing import Any, Dict, Optional
+from datetime import datetime, date
+from decimal import Decimal
+
+# CUSTOM JSON ENCODER (for non-standard types)
+class CustomEncoder(json.JSONEncoder):
+    """Handle Python types that aren't JSON serializable."""
+    
+    def default(self, obj):
+        if isinstance(obj, datetime):
+            return obj.isoformat()
+        if isinstance(obj, date):
+            return obj.isoformat()
+        if isinstance(obj, Decimal):
+            return float(obj)
+        if isinstance(obj, set):
+            return list(obj)
+        if isinstance(obj, bytes):
+            return obj.decode('utf-8')
+        if hasattr(obj, '__dict__'):
+            return obj.__dict__
+        return super().default(obj)
+
+# Usage
+data = {
+    'timestamp': datetime.now(),
+    'amount': Decimal('19.99'),
+    'tags': {'python', 'json'}
+}
+
+json_string = json.dumps(data, cls=CustomEncoder, indent=2)
+print(json_string)
+
+# SAFE JSON LOADING
+def safe_load_json(filepath: str, default: Any = None) -> Any:
+    """Load JSON file with error handling."""
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            return json.load(f)
+    except FileNotFoundError:
+        print(f"File not found: {filepath}")
+        return default
+    except json.JSONDecodeError as e:
+        print(f"Invalid JSON: {e.msg} at line {e.lineno}")
+        return default
+
+# JSON SCHEMA BASICS
+# JSON Schema defines the structure of valid JSON
+
+basic_schema = {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "required": ["name", "version"],  # Required fields
+    "properties": {
+        "name": {
+            "type": "string",
+            "minLength": 1
+        },
+        "version": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$"  # Semantic version
+        },
+        "replicas": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 1
+        },
+        "enabled": {
+            "type": "boolean"
+        },
+        "environment": {
+            "type": "string",
+            "enum": ["development", "staging", "production"]
+        }
+    },
+    "additionalProperties": False  # No extra properties allowed
+}
+
+# VALIDATION WITH jsonschema
+from jsonschema import validate, ValidationError, Draft7Validator
+
+# Simple validation (raises exception on error)
+config = {
+    "name": "nginx",
+    "version": "1.25.0",
+    "replicas": 3,
+    "enabled": True,
+    "environment": "production"
+}
+
+try:
+    validate(instance=config, schema=basic_schema)
+    print("✅ Valid!")
+except ValidationError as e:
+    print(f"❌ Invalid: {e.message}")
+
+# Get all errors (not just first)
+validator = Draft7Validator(basic_schema)
+errors = list(validator.iter_errors(config))
+for error in errors:
+    path = ' -> '.join(str(p) for p in error.path)
+    print(f"Error at {path}: {error.message}")
+
+# NESTED SCHEMA
+nested_schema = {
+    "type": "object",
+    "required": ["inventory"],
+    "properties": {
+        "inventory": {
+            "type": "object",
+            "required": ["envName", "region"],
+            "properties": {
+                "envName": {"type": "string"},
+                "region": {
+                    "type": "string",
+                    "enum": ["us-east-1", "eu-west-1"]
+                },
+                "cluster": {
+                    "type": "object",
+                    "properties": {
+                        "size": {
+                            "type": "string",
+                            "enum": ["small", "medium", "large"]
+                        },
+                        "nodeCount": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 10
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+### 🔴 Advanced Level - Production JSON Patterns
+
+```python
+import json
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Type, TypeVar
+from dataclasses import dataclass, field, asdict
+from jsonschema import validate, ValidationError, Draft7Validator
+from datetime import datetime
+
+T = TypeVar('T')
+
+# TYPE-SAFE JSON CONFIG
+@dataclass
+class ClusterConfig:
+    size: str = "small"
+    node_count: int = 1
+    
+    def __post_init__(self):
+        valid_sizes = {"small", "medium", "large"}
+        if self.size not in valid_sizes:
+            raise ValueError(f"size must be one of {valid_sizes}")
+        if not 1 <= self.node_count <= 10:
+            raise ValueError("node_count must be between 1 and 10")
+
+@dataclass
+class InventoryConfig:
+    env_name: str
+    region: str
+    cluster: ClusterConfig = field(default_factory=ClusterConfig)
+    features: Dict[str, bool] = field(default_factory=dict)
+    
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'InventoryConfig':
+        """Create from dictionary with validation."""
+        cluster_data = data.get('cluster', {})
+        return cls(
+            env_name=data['envName'],
+            region=data['region'],
+            cluster=ClusterConfig(
+                size=cluster_data.get('size', 'small'),
+                node_count=cluster_data.get('nodeCount', 1)
+            ),
+            features=data.get('features', {})
+        )
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to JSON-compatible dictionary."""
+        return {
+            'envName': self.env_name,
+            'region': self.region,
+            'cluster': {
+                'size': self.cluster.size,
+                'nodeCount': self.cluster.node_count
+            },
+            'features': self.features
+        }
+
+# SCHEMA BUILDER
+class SchemaBuilder:
+    """Fluent JSON Schema builder."""
+    
+    def __init__(self, schema_type: str = "object"):
+        self._schema = {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": schema_type
+        }
+        if schema_type == "object":
+            self._schema["properties"] = {}
+            self._schema["required"] = []
+    
+    def required(self, *properties: str) -> 'SchemaBuilder':
+        """Mark properties as required."""
+        self._schema["required"].extend(properties)
+        return self
+    
+    def string_prop(
+        self,
+        name: str,
+        min_length: int = None,
+        max_length: int = None,
+        pattern: str = None,
+        enum: List[str] = None
+    ) -> 'SchemaBuilder':
+        """Add string property."""
+        prop = {"type": "string"}
+        if min_length is not None:
+            prop["minLength"] = min_length
+        if max_length is not None:
+            prop["maxLength"] = max_length
+        if pattern:
+            prop["pattern"] = pattern
+        if enum:
+            prop["enum"] = enum
+        self._schema["properties"][name] = prop
+        return self
+    
+    def integer_prop(
+        self,
+        name: str,
+        minimum: int = None,
+        maximum: int = None
+    ) -> 'SchemaBuilder':
+        """Add integer property."""
+        prop = {"type": "integer"}
+        if minimum is not None:
+            prop["minimum"] = minimum
+        if maximum is not None:
+            prop["maximum"] = maximum
+        self._schema["properties"][name] = prop
+        return self
+    
+    def boolean_prop(self, name: str) -> 'SchemaBuilder':
+        """Add boolean property."""
+        self._schema["properties"][name] = {"type": "boolean"}
+        return self
+    
+    def object_prop(self, name: str, schema: 'SchemaBuilder') -> 'SchemaBuilder':
+        """Add nested object property."""
+        self._schema["properties"][name] = schema.build()
+        return self
+    
+    def array_prop(
+        self,
+        name: str,
+        items_schema: Dict = None,
+        min_items: int = None,
+        max_items: int = None
+    ) -> 'SchemaBuilder':
+        """Add array property."""
+        prop = {"type": "array"}
+        if items_schema:
+            prop["items"] = items_schema
+        if min_items is not None:
+            prop["minItems"] = min_items
+        if max_items is not None:
+            prop["maxItems"] = max_items
+        self._schema["properties"][name] = prop
+        return self
+    
+    def no_additional(self) -> 'SchemaBuilder':
+        """Disallow additional properties."""
+        self._schema["additionalProperties"] = False
+        return self
+    
+    def build(self) -> Dict[str, Any]:
+        """Build the schema."""
+        return self._schema
+
+# Usage
+cluster_schema = (
+    SchemaBuilder()
+    .string_prop("size", enum=["small", "medium", "large"])
+    .integer_prop("nodeCount", minimum=1, maximum=10)
+    .build()
+)
+
+config_schema = (
+    SchemaBuilder()
+    .required("envName", "region")
+    .string_prop("envName", min_length=1)
+    .string_prop("region", enum=["us-east-1", "eu-west-1", "ap-south-1"])
+    .object_prop("cluster", SchemaBuilder()
+        .string_prop("size", enum=["small", "medium", "large"])
+        .integer_prop("nodeCount", minimum=1, maximum=10)
+    )
+    .no_additional()
+    .build()
+)
+
+# CONFIG VALIDATOR CLASS
+class ConfigValidator:
+    """Validate configuration against JSON Schema."""
+    
+    def __init__(self, schema: Dict[str, Any]):
+        self._schema = schema
+        self._validator = Draft7Validator(schema)
+    
+    def validate(self, config: Dict[str, Any]) -> List[str]:
+        """Validate config, return list of error messages."""
+        errors = []
+        for error in self._validator.iter_errors(config):
+            path = ' -> '.join(str(p) for p in error.path) or 'root'
+            errors.append(f"[{path}] {error.message}")
+        return sorted(errors)
+    
+    def is_valid(self, config: Dict[str, Any]) -> bool:
+        """Check if config is valid."""
+        return self._validator.is_valid(config)
+    
+    def validate_or_raise(self, config: Dict[str, Any]) -> None:
+        """Validate and raise exception if invalid."""
+        errors = self.validate(config)
+        if errors:
+            raise ValueError(f"Configuration validation failed:\n" + "\n".join(errors))
+
+# JSON STREAMING (for large files)
+def stream_json_array(filepath: str):
+    """Stream JSON array items one at a time."""
+    import ijson  # pip install ijson
+    
+    with open(filepath, 'rb') as f:
+        for item in ijson.items(f, 'item'):
+            yield item
+
+# JSON DIFF
+def json_diff(a: Dict, b: Dict, path: str = '') -> List[str]:
+    """Compare two JSON objects, return list of differences."""
+    differences = []
+    
+    all_keys = set(a.keys()) | set(b.keys())
+    
+    for key in all_keys:
+        current_path = f"{path}.{key}" if path else key
+        
+        if key not in a:
+            differences.append(f"Added: {current_path} = {b[key]}")
+        elif key not in b:
+            differences.append(f"Removed: {current_path} (was {a[key]})")
+        elif type(a[key]) != type(b[key]):
+            differences.append(f"Type changed: {current_path}: {type(a[key]).__name__} -> {type(b[key]).__name__}")
+        elif isinstance(a[key], dict):
+            differences.extend(json_diff(a[key], b[key], current_path))
+        elif a[key] != b[key]:
+            differences.append(f"Changed: {current_path}: {a[key]} -> {b[key]}")
+    
+    return differences
+```
+
+---
+
+## Jinja2 Templating - Three Level Examples
+
+### 🟢 Beginner Level - Basic Templates
+
+```python
+from jinja2 import Template
+
+# SIMPLE VARIABLE SUBSTITUTION
+template = Template("Hello, {{ name }}!")
+result = template.render(name="World")
+print(result)  # Hello, World!
+
+# MULTIPLE VARIABLES
+template = Template("""
+Server: {{ host }}
+Port: {{ port }}
+Environment: {{ environment }}
+""")
+
+result = template.render(
+    host="localhost",
+    port=8080,
+    environment="development"
+)
+print(result)
+
+# ACCESSING DICT ATTRIBUTES
+template = Template("""
+Name: {{ config.name }}
+Version: {{ config.version }}
+""")
+
+config = {"name": "nginx", "version": "1.25"}
+result = template.render(config=config)
+print(result)
+
+# USING FILTERS
+template = Template("""
+Uppercase: {{ name | upper }}
+Lowercase: {{ name | lower }}
+Default: {{ missing | default('N/A') }}
+Length: {{ items | length }}
+""")
+
+result = template.render(
+    name="nginx",
+    items=[1, 2, 3, 4, 5]
+)
+print(result)
+
+# IF STATEMENTS
+template = Template("""
+{% if enabled %}
+Feature is enabled
+{% else %}
+Feature is disabled
+{% endif %}
+""")
+
+print(template.render(enabled=True))   # Feature is enabled
+print(template.render(enabled=False))  # Feature is disabled
+
+# FOR LOOPS
+template = Template("""
+Components:
+{% for component in components %}
+  - {{ component }}
+{% endfor %}
+""")
+
+result = template.render(components=["nginx", "istio", "prometheus"])
+print(result)
+```
+
+### 🟡 Intermediate Level - Template Files and Advanced Features
+
+```python
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from pathlib import Path
+
+# SETUP JINJA2 ENVIRONMENT (for file-based templates)
+templates_dir = Path('templates')
+templates_dir.mkdir(exist_ok=True)
+
+env = Environment(
+    loader=FileSystemLoader(str(templates_dir)),
+    autoescape=select_autoescape(['html', 'xml']),
+    trim_blocks=True,      # Remove first newline after block tag
+    lstrip_blocks=True,    # Remove leading whitespace before block tags
+)
+
+# TEMPLATE FILE: templates/config.yml.jinja
+config_template = """
+# Configuration for {{ inventory.envName }}
+# Generated: {{ generated_at }}
+
+inventory:
+  envName: "{{ inventory.envName }}"
+  region: "{{ inventory.region }}"
+  
+{% if inventory.cluster is defined %}
+  cluster:
+    size: "{{ inventory.cluster.size }}"
+    nodeCount: {{ inventory.cluster.nodeCount }}
+{% endif %}
+
+  features:
+{% for name, enabled in inventory.features.items() %}
+    {{ name }}: {{ enabled | lower }}
+{% endfor %}
+"""
+
+# Save template
+(templates_dir / 'config.yml.jinja').write_text(config_template)
+
+# LOAD AND RENDER TEMPLATE
+template = env.get_template('config.yml.jinja')
+
+data = {
+    'inventory': {
+        'envName': 'production',
+        'region': 'us-east-1',
+        'cluster': {
+            'size': 'large',
+            'nodeCount': 5
+        },
+        'features': {
+            'monitoring': True,
+            'logging': True,
+            'backup': False
+        }
+    },
+    'generated_at': '2024-01-15 10:30:00'
+}
+
+result = template.render(data)
+print(result)
+
+# LOOP VARIABLES
+template = Template("""
+{% for item in items %}
+{{ loop.index }}: {{ item }}  {# 1-indexed #}
+{{ loop.index0 }}: {{ item }} {# 0-indexed #}
+First: {{ loop.first }}
+Last: {{ loop.last }}
+---
+{% endfor %}
+""")
+
+# CONDITIONALS WITH elif
+template = Template("""
+{% if size == "large" %}
+  replicas: 5
+{% elif size == "medium" %}
+  replicas: 3
+{% else %}
+  replicas: 1
+{% endif %}
+""")
+
+# CHECK IF DEFINED
+template = Template("""
+{% if security is defined %}
+security:
+  enabled: true
+  encryption: {{ security.encryption }}
+{% endif %}
+""")
+
+# WHITESPACE CONTROL
+# Use {%- and -%} to strip whitespace
+template = Template("""
+{%- for item in items -%}
+{{ item }}
+{%- endfor -%}
+""")
+
+# CUSTOM FILTERS
+def to_yaml_bool(value):
+    """Convert Python bool to YAML bool string."""
+    return 'true' if value else 'false'
+
+env.filters['yaml_bool'] = to_yaml_bool
+
+template = env.from_string("enabled: {{ value | yaml_bool }}")
+print(template.render(value=True))   # enabled: true
+print(template.render(value=False))  # enabled: false
+
+# MACROS (reusable template functions)
+template = Template("""
+{% macro render_resource(name, namespace, replicas=1) %}
+- name: {{ name }}
+  namespace: {{ namespace }}
+  replicas: {{ replicas }}
+{% endmacro %}
+
+resources:
+{{ render_resource('nginx', 'web', 3) }}
+{{ render_resource('redis', 'cache') }}
+""")
+print(template.render())
+```
+
+### 🔴 Advanced Level - Production Template Patterns
+
+```python
+from jinja2 import (
+    Environment, FileSystemLoader, BaseLoader, 
+    select_autoescape, StrictUndefined, DebugUndefined
+)
+from pathlib import Path
+from typing import Dict, Any, List, Optional
+from datetime import datetime
+
+# PRODUCTION TEMPLATE ENGINE
+class TemplateEngine:
+    """Production-ready template engine."""
+    
+    def __init__(
+        self,
+        template_dirs: List[str | Path],
+        strict: bool = True
+    ):
+        self._env = Environment(
+            loader=FileSystemLoader([str(d) for d in template_dirs]),
+            autoescape=select_autoescape(['html', 'xml']),
+            trim_blocks=True,
+            lstrip_blocks=True,
+            undefined=StrictUndefined if strict else DebugUndefined,
+        )
+        self._setup_filters()
+        self._setup_globals()
+    
+    def _setup_filters(self):
+        """Add custom filters."""
+        
+        def yaml_bool(value: bool) -> str:
+            return 'true' if value else 'false'
+        
+        def quote(value: str) -> str:
+            return f'"{value}"'
+        
+        def to_yaml_list(items: list, indent: int = 0) -> str:
+            prefix = ' ' * indent
+            return '\n'.join(f'{prefix}- {item}' for item in items)
+        
+        def env_var(name: str, default: str = '') -> str:
+            import os
+            return os.environ.get(name, default)
+        
+        self._env.filters['yaml_bool'] = yaml_bool
+        self._env.filters['quote'] = quote
+        self._env.filters['to_yaml_list'] = to_yaml_list
+        self._env.filters['env_var'] = env_var
+    
+    def _setup_globals(self):
+        """Add global variables/functions."""
+        self._env.globals['now'] = datetime.now
+        self._env.globals['env'] = lambda k, d='': __import__('os').environ.get(k, d)
+    
+    def render(
+        self,
+        template_name: str,
+        context: Dict[str, Any],
+        output_path: Optional[str | Path] = None
+    ) -> str:
+        """Render template with context."""
+        template = self._env.get_template(template_name)
+        result = template.render(**context)
+        
+        if output_path:
+            Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+            Path(output_path).write_text(result)
+        
+        return result
+    
+    def render_string(self, template_str: str, context: Dict[str, Any]) -> str:
+        """Render template from string."""
+        template = self._env.from_string(template_str)
+        return template.render(**context)
+
+# INVENTORY GENERATOR
+class InventoryGenerator:
+    """Generate inventory files from templates and config."""
+    
+    def __init__(self, template_dir: str | Path, output_dir: str | Path):
+        self._template_dir = Path(template_dir)
+        self._output_dir = Path(output_dir)
+        self._engine = TemplateEngine([template_dir])
+    
+    def generate(
+        self,
+        template_name: str,
+        config: Dict[str, Any],
+        output_name: Optional[str] = None
+    ) -> Path:
+        """Generate inventory file from config."""
+        # Add metadata
+        context = {
+            **config,
+            'generated_at': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'generator_version': '1.0.0',
+        }
+        
+        # Determine output filename
+        if output_name is None:
+            # Render output name from template if it contains variables
+            name_template = self._engine._env.from_string(
+                template_name.replace('.jinja', '')
+            )
+            output_name = name_template.render(context)
+        
+        output_path = self._output_dir / output_name
+        
+        # Render
+        self._engine.render(template_name, context, output_path)
+        
+        return output_path
+    
+    def generate_batch(
+        self,
+        template_name: str,
+        configs: List[Dict[str, Any]]
+    ) -> List[Path]:
+        """Generate multiple inventory files."""
+        return [
+            self.generate(template_name, config)
+            for config in configs
+        ]
+
+# TEMPLATE INHERITANCE EXAMPLE
+# base.yml.jinja
+base_template = """
+{# Base template with common structure #}
+{% block header %}
+# Auto-generated configuration
+# Generated: {{ generated_at | default('unknown') }}
+{% endblock %}
+
+{% block content %}
+{% endblock %}
+
+{% block footer %}
+# End of configuration
+{% endblock %}
+"""
+
+# inventory.yml.jinja (extends base)
+inventory_template = """
+{% extends "base.yml.jinja" %}
+
+{% block content %}
+inventory:
+  envName: "{{ inventory.envName }}"
+  region: "{{ inventory.region }}"
+  
+  cluster:
+    size: "{{ inventory.cluster.size | default('small') }}"
+    nodeCount: {{ inventory.cluster.nodeCount | default(1) }}
+  
+  {% if inventory.features is defined %}
+  features:
+    {% for feature, enabled in inventory.features.items() %}
+    {{ feature }}: {{ enabled | yaml_bool }}
+    {% endfor %}
+  {% endif %}
+{% endblock %}
+"""
+
+# SECURE TEMPLATE RENDERING
+class SecureTemplateEngine:
+    """Template engine with sandboxed execution."""
+    
+    from jinja2 import sandbox
+    
+    def __init__(self, template_dirs: List[str | Path]):
+        self._env = sandbox.SandboxedEnvironment(
+            loader=FileSystemLoader([str(d) for d in template_dirs]),
+        )
+    
+    def render(self, template_name: str, context: Dict[str, Any]) -> str:
+        """Render with sandboxed execution (safe with untrusted input)."""
+        template = self._env.get_template(template_name)
+        return template.render(**context)
+
+# TEMPLATE TESTING UTILITIES
+class TemplateTestCase:
+    """Base class for template tests."""
+    
+    def __init__(self, engine: TemplateEngine):
+        self.engine = engine
+    
+    def assert_renders(
+        self,
+        template_name: str,
+        context: Dict[str, Any],
+        contains: List[str] = None,
+        not_contains: List[str] = None
+    ) -> str:
+        """Assert template renders correctly."""
+        result = self.engine.render(template_name, context)
+        
+        if contains:
+            for text in contains:
+                assert text in result, f"Expected '{text}' in result"
+        
+        if not_contains:
+            for text in not_contains:
+                assert text not in result, f"Did not expect '{text}' in result"
+        
+        return result
+    
+    def assert_valid_yaml(self, template_name: str, context: Dict[str, Any]) -> Dict:
+        """Assert template produces valid YAML."""
+        from ruamel.yaml import YAML
+        from io import StringIO
+        
+        result = self.engine.render(template_name, context)
+        yaml = YAML()
+        return yaml.load(StringIO(result))
+```
+
+---
+
+## Regular Expressions - Three Level Examples
+
+### 🟢 Beginner Level - Basic Pattern Matching
+
+```python
+import re
+
+# BASIC MATCHING
+
+# Check if pattern exists in string
+text = "inventory_production.yml"
+
+# match() - checks at START of string only
+match = re.match(r'inventory', text)
+if match:
+    print("Starts with 'inventory'")  # This prints
+
+# search() - finds ANYWHERE in string
+match = re.search(r'production', text)
+if match:
+    print("Contains 'production'")  # This prints
+
+# findall() - find ALL occurrences
+text = "version 1.25.0, previous 1.24.0"
+versions = re.findall(r'\d+\.\d+\.\d+', text)
+print(versions)  # ['1.25.0', '1.24.0']
+
+# COMMON PATTERNS
+# \d  - any digit (0-9)
+# \w  - any word character (a-z, A-Z, 0-9, _)
+# \s  - any whitespace
+# .   - any character (except newline)
+# *   - zero or more of previous
+# +   - one or more of previous
+# ?   - zero or one of previous
+# ^   - start of string
+# $   - end of string
+
+# Examples
+re.search(r'\d+', 'port 8080')      # Matches '8080'
+re.search(r'\w+', 'hello_world')    # Matches 'hello_world'
+re.search(r'^inventory', text)      # Matches at start only
+re.search(r'\.yml$', text)          # Matches at end only
+
+# CAPTURING GROUPS - extract parts of match
+text = "inventory_production.yml"
+match = re.search(r'inventory_(\w+)\.yml', text)
+if match:
+    env_name = match.group(1)  # 'production'
+    full_match = match.group(0)  # 'inventory_production.yml'
+
+# SUBSTITUTION
+text = "port: 8080"
+new_text = re.sub(r'\d+', '9090', text)
+print(new_text)  # 'port: 9090'
+
+# Replace multiple
+text = "version 1.25.0"
+new_text = re.sub(r'\d', 'X', text)
+print(new_text)  # 'version X.XX.X'
+```
+
+### 🟡 Intermediate Level - Advanced Patterns and Groups
+
+```python
+import re
+from typing import Optional, List, Dict
+
+# COMPILE PATTERNS (for reuse - more efficient)
+inventory_pattern = re.compile(r'inventory_(\w+)\.yml')
+
+# Use compiled pattern
+files = ['inventory_prod.yml', 'inventory_dev.yml', 'config.yml']
+for f in files:
+    match = inventory_pattern.search(f)
+    if match:
+        print(f"Found: {match.group(1)}")
+
+# NAMED GROUPS
+pattern = re.compile(r'(?P<name>\w+)-(?P<version>\d+\.\d+\.\d+)')
+match = pattern.search('nginx-1.25.0')
+if match:
+    print(match.group('name'))     # 'nginx'
+    print(match.group('version'))  # '1.25.0'
+    print(match.groupdict())       # {'name': 'nginx', 'version': '1.25.0'}
+
+# NON-CAPTURING GROUPS (?:...)
+# Useful when you need grouping but don't want to capture
+pattern = re.compile(r'(?:http|https)://(\w+)')
+match = pattern.search('https://example.com')
+if match:
+    print(match.group(1))  # 'example' (not 'https')
+
+# LOOKAHEAD AND LOOKBEHIND
+# Positive lookahead (?=...) - match if followed by
+# Negative lookahead (?!...) - match if NOT followed by
+# Positive lookbehind (?<=...) - match if preceded by
+# Negative lookbehind (?<!...) - match if NOT preceded by
+
+# Find 'version' only if followed by number
+text = "version 1.25, latest version"
+matches = re.findall(r'version(?=\s+\d)', text)
+print(matches)  # ['version'] (only the first one)
+
+# Find numbers preceded by 'v'
+text = "v1.25 and version 1.24"
+matches = re.findall(r'(?<=v)\d+\.\d+', text)
+print(matches)  # ['1.25']
+
+# GREEDY VS NON-GREEDY
+text = '<tag>content</tag>'
+
+# Greedy (default) - matches as much as possible
+match = re.search(r'<.*>', text)
+print(match.group())  # '<tag>content</tag>'
+
+# Non-greedy (?) - matches as little as possible
+match = re.search(r'<.*?>', text)
+print(match.group())  # '<tag>'
+
+# FLAGS
+text = "NGINX nginx Nginx"
+
+# Case insensitive
+matches = re.findall(r'nginx', text, re.IGNORECASE)
+print(matches)  # ['NGINX', 'nginx', 'Nginx']
+
+# Multiline (^ and $ match line boundaries)
+text = "line1\nline2\nline3"
+matches = re.findall(r'^line\d', text, re.MULTILINE)
+print(matches)  # ['line1', 'line2', 'line3']
+
+# DOTALL (. matches newline too)
+text = "start\nmiddle\nend"
+match = re.search(r'start.*end', text, re.DOTALL)
+print(match.group())  # 'start\nmiddle\nend'
+
+# VERBOSE (allows comments and whitespace)
+pattern = re.compile(r'''
+    (\d{4})    # Year
+    -
+    (\d{2})    # Month  
+    -
+    (\d{2})    # Day
+''', re.VERBOSE)
+
+match = pattern.search('2024-01-15')
+print(match.groups())  # ('2024', '01', '15')
+
+# SUBSTITUTION WITH FUNCTION
+def double_numbers(match):
+    return str(int(match.group()) * 2)
+
+text = "port 8080, timeout 30"
+result = re.sub(r'\d+', double_numbers, text)
+print(result)  # 'port 16160, timeout 60'
+
+# SUBSTITUTION WITH BACKREFERENCE
+text = "John Smith"
+result = re.sub(r'(\w+) (\w+)', r'\2, \1', text)
+print(result)  # 'Smith, John'
+```
+
+### 🔴 Advanced Level - Production Regex Patterns
+
+```python
+import re
+from typing import Optional, List, Dict, Iterator, NamedTuple
+from dataclasses import dataclass
+
+# ENVIRONMENT VARIABLE RESOLVER
+class EnvVarResolver:
+    """Resolve ${VAR} and ${VAR:-default} patterns."""
+    
+    # Pattern: ${VAR} or ${VAR:-default}
+    PATTERN = re.compile(r'\$\{([^}:]+)(?::-([^}]*))?\}')
+    
+    def __init__(self, variables: Dict[str, str]):
+        self._vars = variables
+    
+    def resolve(self, text: str) -> str:
+        """Resolve all environment variables in text."""
+        def replace(match):
+            var_name = match.group(1)
+            default = match.group(2)
+            
+            value = self._vars.get(var_name)
+            if value is not None:
+                return value
+            if default is not None:
+                return default
+            return match.group(0)  # Keep original
+        
+        return self.PATTERN.sub(replace, text)
+    
+    def find_variables(self, text: str) -> List[str]:
+        """Find all variable names in text."""
+        return [m.group(1) for m in self.PATTERN.finditer(text)]
+
+# Usage
+resolver = EnvVarResolver({'REGION': 'us-east-1', 'ENV': 'prod'})
+text = "region: ${REGION}, environment: ${ENV}, timeout: ${TIMEOUT:-30}"
+print(resolver.resolve(text))
+# region: us-east-1, environment: prod, timeout: 30
+
+# SEMANTIC VERSION PARSER
+@dataclass
+class SemanticVersion:
+    major: int
+    minor: int
+    patch: int
+    prerelease: Optional[str] = None
+    build: Optional[str] = None
+    
+    # https://semver.org/ compliant pattern
+    PATTERN = re.compile(r'''
+        ^
+        (?P<major>0|[1-9]\d*)
+        \.
+        (?P<minor>0|[1-9]\d*)
+        \.
+        (?P<patch>0|[1-9]\d*)
+        (?:-(?P<prerelease>(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?
+        (?:\+(?P<build>[0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?
+        $
+    ''', re.VERBOSE)
+    
+    @classmethod
+    def parse(cls, version: str) -> Optional['SemanticVersion']:
+        """Parse semantic version string."""
+        match = cls.PATTERN.match(version)
+        if not match:
+            return None
+        
+        return cls(
+            major=int(match.group('major')),
+            minor=int(match.group('minor')),
+            patch=int(match.group('patch')),
+            prerelease=match.group('prerelease'),
+            build=match.group('build')
+        )
+    
+    def __str__(self) -> str:
+        result = f"{self.major}.{self.minor}.{self.patch}"
+        if self.prerelease:
+            result += f"-{self.prerelease}"
+        if self.build:
+            result += f"+{self.build}"
+        return result
+
+# Usage
+v = SemanticVersion.parse("1.25.0-beta.1+build.123")
+print(f"Major: {v.major}, Minor: {v.minor}")  # Major: 1, Minor: 25
+
+# LOG PARSER
+class LogEntry(NamedTuple):
+    timestamp: str
+    level: str
+    component: str
+    message: str
+
+class LogParser:
+    """Parse structured log entries."""
+    
+    # Pattern: 2024-01-15 10:30:45 [INFO] [nginx] Message here
+    PATTERN = re.compile(r'''
+        ^
+        (?P<timestamp>\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})
+        \s+
+        \[(?P<level>DEBUG|INFO|WARNING|ERROR|CRITICAL)\]
+        \s+
+        \[(?P<component>\w+)\]
+        \s+
+        (?P<message>.+)
+        $
+    ''', re.VERBOSE)
+    
+    def parse_line(self, line: str) -> Optional[LogEntry]:
+        """Parse a single log line."""
+        match = self.PATTERN.match(line.strip())
+        if not match:
+            return None
+        return LogEntry(**match.groupdict())
+    
+    def parse_file(self, filepath: str) -> Iterator[LogEntry]:
+        """Parse all entries from log file."""
+        with open(filepath, 'r') as f:
+            for line in f:
+                entry = self.parse_line(line)
+                if entry:
+                    yield entry
+    
+    def filter_errors(self, filepath: str) -> List[LogEntry]:
+        """Get all error entries."""
+        return [
+            entry for entry in self.parse_file(filepath)
+            if entry.level in ('ERROR', 'CRITICAL')
+        ]
+
+# INVENTORY FILENAME PARSER
+class InventoryParser:
+    """Parse inventory filenames and extract metadata."""
+    
+    # Pattern: inventory_<env>_<region>.yml or inventory_<env>.yml
+    PATTERN = re.compile(r'''
+        ^inventory_
+        (?P<environment>[a-z0-9]+)
+        (?:_(?P<region>[a-z]+-[a-z]+-\d+))?
+        \.ya?ml$
+    ''', re.VERBOSE | re.IGNORECASE)
+    
+    @classmethod
+    def parse(cls, filename: str) -> Optional[Dict[str, str]]:
+        """Parse inventory filename."""
+        match = cls.PATTERN.match(filename)
+        if not match:
+            return None
+        
+        result = {'environment': match.group('environment')}
+        if match.group('region'):
+            result['region'] = match.group('region')
+        return result
+    
+    @classmethod
+    def find_inventories(cls, directory: str) -> List[Dict[str, str]]:
+        """Find all inventory files in directory."""
+        from pathlib import Path
+        
+        results = []
+        for path in Path(directory).glob('inventory_*.y*ml'):
+            parsed = cls.parse(path.name)
+            if parsed:
+                parsed['filepath'] = str(path)
+                results.append(parsed)
+        return results
+
+# CONFIGURATION SANITIZER
+class ConfigSanitizer:
+    """Sanitize sensitive data in configuration."""
+    
+    SENSITIVE_PATTERNS = [
+        (re.compile(r'(password\s*[:=]\s*)(\S+)', re.IGNORECASE), r'\1****'),
+        (re.compile(r'(api_key\s*[:=]\s*)(\S+)', re.IGNORECASE), r'\1****'),
+        (re.compile(r'(secret\s*[:=]\s*)(\S+)', re.IGNORECASE), r'\1****'),
+        (re.compile(r'(token\s*[:=]\s*)(\S+)', re.IGNORECASE), r'\1****'),
+        (re.compile(r'(Bearer\s+)(\S+)', re.IGNORECASE), r'\1****'),
+    ]
+    
+    @classmethod
+    def sanitize(cls, text: str) -> str:
+        """Replace sensitive values with ****."""
+        result = text
+        for pattern, replacement in cls.SENSITIVE_PATTERNS:
+            result = pattern.sub(replacement, result)
+        return result
+
+# Usage
+config = """
+database:
+  password: super_secret_123
+  api_key: abcd1234
+  token: xyz789
+"""
+print(ConfigSanitizer.sanitize(config))
+# password: ****
+# api_key: ****
+# token: ****
+```
+
+---
+
+# 🏁 Phase 2 Complete Examples Summary
+
+You now have three levels of examples for every Phase 2 topic:
+
+| Topic | Beginner | Intermediate | Advanced |
+|-------|----------|--------------|----------|
+| File I/O | read/write basics | encoding, error handling | streaming, locking |
+| pathlib | Path basics, glob | properties, operations | production patterns |
+| YAML | load/dump basics | preservation, nested access | validators, mergers |
+| JSON | load/dump basics | custom encoders, schema | type-safe config |
+| Jinja2 | variables, loops, ifs | template files, macros | inheritance, security |
+| Regex | match, search, findall | groups, lookahead | parsers, sanitizers |
+
+**Next:** Continue to [Phase 3 - OOP & Patterns](./phase-3-oop-patterns.md) for classes, inheritance, and design patterns!
