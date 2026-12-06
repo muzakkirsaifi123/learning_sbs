@@ -151,6 +151,7 @@ nav:
               - Phase 4 Cloud DevOps: self/roadmap/python-roadmap/phase-4-cloud-devops.md
               - Phase 5 Advanced: self/roadmap/python-roadmap/phase-5-advanced.md
               - Exercises:
+                  - Overview: self/roadmap/python-roadmap/exercises/index.md
                   - Phase 1 Exercises: self/roadmap/python-roadmap/exercises/phase-1/README.md
                   - Phase 2 Exercises: self/roadmap/python-roadmap/exercises/phase-2/README.md
                   - Phase 3 Exercises: self/roadmap/python-roadmap/exercises/phase-3/README.md
