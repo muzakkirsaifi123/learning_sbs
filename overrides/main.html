@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Source Badge - Auto-detected based on file path -->
+{% set skip_pages = ['index.md', 'tags.md'] %}
+{% set skip_folders = ['assets/'] %}
+
+{% if page.file and page.file.src_path %}
+  {% set path = page.file.src_path %}
+  
+  {# Skip index, tags, and assets #}
+  {% set should_skip = path in skip_pages %}
+  {% for folder in skip_folders %}
+    {% if path.startswith(folder) %}
+      {% set should_skip = true %}
+    {% endif %}
+  {% endfor %}
+  
+  {% if not should_skip %}
+    {% if path.startswith('notion/') %}
+      <div class="source-badge source-notion">
+        <span class="twemoji">📝</span> Source: <strong>Notion</strong>
+      </div>
+    {% else %}
+      <div class="source-badge source-self">
+        <span class="twemoji">✍️</span> Source: <strong>Self</strong>
+      </div>
+    {% endif %}
+  {% endif %}
+{% endif %}
+
+{{ super() }}
+{% endblock %}

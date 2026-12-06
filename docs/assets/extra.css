@@ -79,3 +79,46 @@ html { scroll-behavior: smooth; }
 .recent-card a { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; color: var(--md-default-fg-color); font-size: 0.85rem; font-weight: 500; }
 .recent-card a:hover { color: var(--md-accent-fg-color); }
 .recent-icon { font-size: 1.1rem; flex-shrink: 0; }
+
+/* ── Source Badge ─────────────────────────────────── */
+.source-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.8rem;
+  margin-bottom: 1rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border: 1px solid;
+}
+
+.source-badge .twemoji {
+  font-size: 1rem;
+}
+
+/* Notion source - blue theme */
+.source-badge.source-notion {
+  background-color: rgba(55, 53, 47, 0.08);
+  border-color: rgba(55, 53, 47, 0.2);
+  color: #37352f;
+}
+
+[data-md-color-scheme="slate"] .source-badge.source-notion {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e6edf3;
+}
+
+/* Self-written source - green theme */
+.source-badge.source-self {
+  background-color: rgba(35, 134, 54, 0.1);
+  border-color: rgba(35, 134, 54, 0.3);
+  color: #238636;
+}
+
+[data-md-color-scheme="slate"] .source-badge.source-self {
+  background-color: rgba(35, 134, 54, 0.15);
+  border-color: rgba(35, 134, 54, 0.3);
+  color: #3fb950;
+}
