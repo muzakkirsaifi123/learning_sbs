@@ -135,46 +135,8 @@ extra_javascript:
 nav:
   - Home: index.md
   - Tags: tags.md
-  - Self:
-      - Kubernetes:
-          - Kubernetes Operator: kubernetes_operators/kubernetes_operator.md
-      - Roadmap:
-          - Overview: roadmap/README.md
-          - Postgres Namespace User: roadmap/postgres-namespace-user.md
-          - Story 1780 - Postgres Role Cleanup: roadmap/story-1780-postgres-role-cleanup.md
-          - Testing: roadmap/tesing.md
-          - Python Roadmap:
-              - Overview: roadmap/python-roadmap/README.md
-              - Phase 1 - Foundations: roadmap/python-roadmap/phase-1-foundations.md
-              - Phase 2 - Data Handling: roadmap/python-roadmap/phase-2-data-handling.md
-              - Phase 3 - OOP Patterns: roadmap/python-roadmap/phase-3-oop-patterns.md
-              - Phase 4 - Cloud DevOps: roadmap/python-roadmap/phase-4-cloud-devops.md
-              - Phase 5 - Advanced: roadmap/python-roadmap/phase-5-advanced.md
-  - Notion:
-      - Kubernetes:
-          - Kubernetes: notion/kubernetes.md
-          - K8sgpt: notion/kubernetes/k8sgpt.md
-          - Network - Security:
-              - Network - Security: notion/kubernetes/network-security.md
-              - Istio and Mesh (Basic Q&A and confusion before start): notion/kubernetes/network-security/istio-and-mesh-basic-qa-and-confusion-before-start.md
-              - Istio { Practice Lab - theory }: notion/kubernetes/network-security/istio-practice-lab-theory-.md
-          - Kubernetes Operator:
-              - Kubernetes Operator: notion/kubernetes/kubernetes-operator.md
-              - Operator lab: notion/kubernetes/kubernetes-operator/operator-lab.md
-          - Helm.:
-              - Helm.: notion/kubernetes/helm.md
-              - Helm Upgrade: notion/kubernetes/helm/helm-upgrade.md
-              - How to use the helm plugin:: notion/kubernetes/helm/how-to-use-the-helm-plugin.md
-          - Mongo-atlas-operator: notion/kubernetes/mongo-atlas-operator.md
-      - Kafka:
-          - Kafka: notion/kafka.md
-          - Kafka: notion/kafka/kafka.md
-          - Complete flow of MSK-Kafka-CP schema: notion/kafka/complete-flow-of-msk-kafka-cp-schema.md
-      - Radar:
-          - Radar: notion/radar.md
-          - Radar-mongoatlas-flow: notion/radar/radar-mongoatlas-flow.md
-      - Net: notion/net.md
-      - keycloak: notion/keycloak.md
+  - Self: self
+  - Notion: notion
 
 plugins:
   - tags
