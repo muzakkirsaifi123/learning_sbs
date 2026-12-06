@@ -135,9 +135,21 @@ extra_javascript:
 nav:
   - Home: index.md
   - Tags: tags.md
-  - Kubernetes:
-      - Operators:
+  - Self:
+      - Kubernetes:
           - Kubernetes Operator: kubernetes_operators/kubernetes_operator.md
+      - Roadmap:
+          - Overview: roadmap/README.md
+          - Postgres Namespace User: roadmap/postgres-namespace-user.md
+          - Story 1780 - Postgres Role Cleanup: roadmap/story-1780-postgres-role-cleanup.md
+          - Testing: roadmap/tesing.md
+          - Python Roadmap:
+              - Overview: roadmap/python-roadmap/README.md
+              - Phase 1 - Foundations: roadmap/python-roadmap/phase-1-foundations.md
+              - Phase 2 - Data Handling: roadmap/python-roadmap/phase-2-data-handling.md
+              - Phase 3 - OOP Patterns: roadmap/python-roadmap/phase-3-oop-patterns.md
+              - Phase 4 - Cloud DevOps: roadmap/python-roadmap/phase-4-cloud-devops.md
+              - Phase 5 - Advanced: roadmap/python-roadmap/phase-5-advanced.md
   - Notion:
       - Kubernetes:
           - Kubernetes: notion/kubernetes.md
