@@ -1,17 +1,14 @@
+---
+icon: material/pencil
+---
+
 # Self-Written Notes ✍️
 
-> Notes and documentation written directly in GitHub.
+Notes and documentation written directly in GitHub - not imported from Notion.
 
 ## Categories
 
-<div class="grid cards" markdown>
-
--   :material-kubernetes: **[Kubernetes Operators](kubernetes_operators/kubernetes_operator.md)**
-    
-    Learning notes on building Kubernetes Operators
-
--   :material-road-variant: **[Roadmap](roadmap/README.md)**
-    
-    Project roadmaps and planning documents
-
-</div>
+| Category | Description |
+|----------|-------------|
+| [Kubernetes Operators](kubernetes_operators/kubernetes_operator.md) | Learning notes on building Kubernetes Operators |
+| [Roadmap](roadmap/README.md) | Project roadmaps, Python learning path, and planning docs |
