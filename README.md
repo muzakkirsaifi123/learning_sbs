@@ -168,3 +168,28 @@ MkDocs site built and published to GitHub Pages
 ├── .env.example                        # Environment variable template
 └── README.md                           # This file
 ```
+
+---
+
+## Roadmap Folder Auto-Sync (`learner_kiro` → `roadmap`)
+
+The `roadmap/` folder in this repository mirrors `/home/saifi/sbs/project/env_config_tool/learner_kiro`.
+
+### How It Works
+* **Git Pre-Commit Hook (`.git/hooks/pre-commit`):** Automatically runs `rsync -a --delete` from `learner_kiro/` into `roadmap/` and stages all changes every time `git commit` is executed.
+* **One-Command Sync & Push:** Run `git syncpush` inside this repository to sync, commit, and push all updates from `learner_kiro` in one step.
+
+### Manual Sync / Recovery Commands
+If you ever clone this repo fresh or need to re-setup the sync hook:
+
+```bash
+# 1. Recreate the pre-commit hook
+cat << 'HOOK' > .git/hooks/pre-commit
+#!/bin/bash
+rsync -a --delete /home/saifi/sbs/project/env_config_tool/learner_kiro/ /home/saifi/sbs/self_learning/project/learning_sbs/roadmap/
+git add /home/saifi/sbs/self_learning/project/learning_sbs/roadmap/
+HOOK
+chmod +x .git/hooks/pre-commit
+
+# 2. Recreate the 'git syncpush' alias
+git config alias.syncpush '!rsync -a --delete /home/saifi/sbs/project/env_config_tool/learner_kiro/ /home/saifi/sbs/self_learning/project/learning_sbs/roadmap/ && git add roadmap && git commit -m "Sync roadmap" && git push'
