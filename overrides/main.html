@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 
+{% block announce %}
+  🚀 <strong>Work in Progress</strong> — New notes being added regularly! Check out the <a href="{{ 'self/roadmap/python-roadmap/README/' | url }}">Python Roadmap</a> for my current focus.
+{% endblock %}
+
 {% block content %}
 {% if page.file and page.file.src_path %}
   {% set path = page.file.src_path %}

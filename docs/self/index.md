@@ -6,9 +6,22 @@ icon: material/pencil
 
 Notes and documentation written directly in GitHub - not imported from Notion.
 
-## Categories
+<div class="grid cards" markdown>
 
-| Category | Description |
-|----------|-------------|
-| [Kubernetes Operators](kubernetes_operators/kubernetes_operator.md) | Learning notes on building Kubernetes Operators |
-| [Roadmap](roadmap/README.md) | Project roadmaps, Python learning path, and planning docs |
+-   :material-kubernetes:{ .lg .middle } __Kubernetes Operators__
+
+    ---
+
+    Learning notes on building Kubernetes Operators, custom controllers, and CRDs.
+
+    [:octicons-arrow-right-24: Explore](kubernetes_operators/kubernetes_operator.md)
+
+-   :material-road-variant:{ .lg .middle } __Roadmap__
+
+    ---
+
+    Project roadmaps, Python learning path, exercises, and planning docs.
+
+    [:octicons-arrow-right-24: Explore](roadmap/README.md)
+
+</div>
