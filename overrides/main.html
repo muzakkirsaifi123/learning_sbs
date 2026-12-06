@@ -1,18 +1,364 @@
 {% extends "base.html" %}
 
-{# Reading Progress Bar #}
+{# Reading Progress Bar & Extra Styles #}
 {% block extrahead %}
   {{ super() }}
   <style>
+    /* Reading Progress Bar */
     .reading-progress {
       position: fixed;
       top: 0;
       left: 0;
       width: 0%;
       height: 3px;
-      background: linear-gradient(90deg, var(--md-accent-fg-color), #06b6d4);
+      background: linear-gradient(90deg, var(--md-accent-fg-color), #06b6d4, #8b5cf6);
       z-index: 9999;
       transition: width 0.1s linear;
+      box-shadow: 0 0 10px var(--md-accent-fg-color);
+    }
+    
+    /* Page Header Meta */
+    .page-header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    /* Floating Action Buttons */
+    .fab-container {
+      position: fixed;
+      bottom: 80px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 100;
+    }
+    
+    .fab-btn {
+      width: 45px;
+      height: 45px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      background: var(--md-default-bg-color);
+      color: var(--md-default-fg-color);
+      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+    }
+    
+    .fab-btn:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    
+    .fab-btn.active {
+      background: var(--md-accent-fg-color);
+      color: white;
+    }
+    
+    /* Table of Contents Mini Map */
+    .toc-minimap {
+      position: fixed;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      background: var(--md-default-bg-color--light);
+      border-radius: 4px;
+      z-index: 50;
+      display: none;
+    }
+    
+    @media (min-width: 1400px) {
+      .toc-minimap { display: block; }
+    }
+    
+    .toc-minimap-item {
+      width: 100%;
+      height: 20px;
+      background: transparent;
+      transition: background 0.2s;
+      cursor: pointer;
+      border-radius: 2px;
+    }
+    
+    .toc-minimap-item:hover,
+    .toc-minimap-item.active {
+      background: var(--md-accent-fg-color);
+    }
+    
+    /* Reading Mode */
+    body.reading-mode .md-sidebar,
+    body.reading-mode .md-header,
+    body.reading-mode .md-tabs {
+      display: none !important;
+    }
+    
+    body.reading-mode .md-content {
+      max-width: 800px;
+      margin: 2rem auto;
+      padding: 0 2rem;
+    }
+    
+    body.reading-mode .md-main__inner {
+      margin: 0;
+    }
+    
+    /* Focus Mode Overlay */
+    .focus-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+    
+    body.reading-mode .focus-overlay {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    
+    /* Copy Link Button */
+    .copy-link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.75rem;
+      background: var(--md-default-bg-color--light);
+      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+      border-radius: 4px;
+      cursor: pointer;
+      color: var(--md-default-fg-color--light);
+      transition: all 0.2s;
+    }
+    
+    .copy-link-btn:hover {
+      background: var(--md-accent-fg-color);
+      color: white;
+      border-color: var(--md-accent-fg-color);
+    }
+    
+    /* Text Selection Popup */
+    .selection-popup {
+      position: absolute;
+      background: var(--md-default-bg-color);
+      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+      border-radius: 8px;
+      padding: 0.5rem;
+      display: flex;
+      gap: 0.5rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      z-index: 1000;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      pointer-events: none;
+    }
+    
+    .selection-popup.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    
+    .selection-popup button {
+      background: transparent;
+      border: none;
+      padding: 0.4rem 0.6rem;
+      cursor: pointer;
+      border-radius: 4px;
+      color: var(--md-default-fg-color);
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    
+    .selection-popup button:hover {
+      background: var(--md-accent-fg-color);
+      color: white;
+    }
+    
+    /* Scroll to Section Indicator */
+    .scroll-indicator {
+      position: fixed;
+      left: 50%;
+      bottom: 30px;
+      transform: translateX(-50%);
+      background: var(--md-default-bg-color);
+      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+      border-radius: 20px;
+      padding: 0.5rem 1rem;
+      font-size: 0.8rem;
+      color: var(--md-default-fg-color--light);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 100;
+    }
+    
+    .scroll-indicator.visible {
+      opacity: 1;
+    }
+    
+    /* Estimated Completion */
+    .completion-tracker {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.8rem;
+      background: var(--md-default-bg-color--light);
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: var(--md-default-fg-color--light);
+    }
+    
+    .completion-tracker .progress-ring {
+      width: 20px;
+      height: 20px;
+    }
+    
+    .completion-tracker .progress-ring circle {
+      fill: none;
+      stroke-width: 3;
+    }
+    
+    .completion-tracker .progress-ring .bg {
+      stroke: var(--mz-border-color, rgba(255,255,255,0.1));
+    }
+    
+    .completion-tracker .progress-ring .progress {
+      stroke: var(--md-accent-fg-color);
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: center;
+      transition: stroke-dashoffset 0.3s;
+    }
+    
+    /* Quick Actions Tooltip */
+    .quick-actions {
+      position: relative;
+      display: inline-block;
+    }
+    
+    .quick-actions-menu {
+      position: absolute;
+      bottom: 100%;
+      right: 0;
+      background: var(--md-default-bg-color);
+      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+      border-radius: 8px;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      min-width: 150px;
+    }
+    
+    .quick-actions:hover .quick-actions-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    
+    .quick-actions-menu a,
+    .quick-actions-menu button {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      background: transparent;
+      border: none;
+      color: var(--md-default-fg-color);
+      font-size: 0.85rem;
+      text-decoration: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+    
+    .quick-actions-menu a:hover,
+    .quick-actions-menu button:hover {
+      background: var(--md-default-bg-color--light);
+      color: var(--md-accent-fg-color);
+    }
+    
+    /* Breadcrumb Enhancement */
+    .md-path {
+      font-size: 0.85rem;
+      margin-bottom: 1rem;
+    }
+    
+    /* Page Navigation Dots */
+    .page-nav-dots {
+      position: fixed;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 50;
+    }
+    
+    .page-nav-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mz-border-color, rgba(255,255,255,0.2));
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    
+    .page-nav-dot:hover,
+    .page-nav-dot.active {
+      background: var(--md-accent-fg-color);
+      transform: scale(1.3);
+    }
+    
+    .page-nav-dot::before {
+      content: attr(data-title);
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--md-default-bg-color);
+      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
+      padding: 0.3rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.2s;
+      color: var(--md-default-fg-color);
+    }
+    
+    .page-nav-dot:hover::before {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    @media (max-width: 1200px) {
+      .page-nav-dots { display: none; }
     }
   </style>
 {% endblock %}
@@ -20,7 +366,7 @@
 {# Announcement Banner #}
 {% block announce %}
   🚀 <strong>Learning in Public</strong> — Building knowledge one note at a time! 
-  <a href="{{ 'self/roadmap/python-roadmap/README/' | url }}">
+  <a href="{{ 'self/roadmap/python-roadmap/README.md' | url }}">
     Check out the Python Roadmap →
   </a>
 {% endblock %}
@@ -29,6 +375,16 @@
 {% block content %}
   {# Reading Progress Bar Element #}
   <div class="reading-progress" id="reading-progress"></div>
+  
+  {# Focus Mode Overlay #}
+  <div class="focus-overlay" onclick="toggleReadingMode()"></div>
+  
+  {# Selection Popup for text actions #}
+  <div class="selection-popup" id="selection-popup">
+    <button onclick="copySelection()" title="Copy">📋 Copy</button>
+    <button onclick="searchSelection()" title="Search">🔍 Search</button>
+    <button onclick="highlightSelection()" title="Highlight">🖍️ Mark</button>
+  </div>
 
   {% if page.file and page.file.src_path %}
     {% set path = page.file.src_path %}
@@ -54,87 +410,283 @@
           <span class="reading-time">{{ reading_time }} min read</span>
         {% endif %}
       {% endif %}
+      
+      {# Copy Page Link #}
+      <button class="copy-link-btn" onclick="copyPageLink()" title="Copy link to this page">
+        🔗 Copy Link
+      </button>
+      
+      {# Reading Progress Circle #}
+      <div class="completion-tracker" id="completion-tracker">
+        <svg class="progress-ring" viewBox="0 0 20 20">
+          <circle class="bg" cx="10" cy="10" r="8"/>
+          <circle class="progress" cx="10" cy="10" r="8" 
+                  stroke-dasharray="50.27" stroke-dashoffset="50.27"/>
+        </svg>
+        <span id="completion-percent">0%</span>
+      </div>
     </div>
   {% endif %}
 
   {{ super() }}
+  
+  {# Floating Action Buttons #}
+  <div class="fab-container">
+    <button class="fab-btn" onclick="toggleReadingMode()" title="Reading Mode (Press R)">
+      📖
+    </button>
+    <button class="fab-btn" onclick="scrollToTop()" title="Scroll to Top">
+      ⬆️
+    </button>
+    <button class="fab-btn" onclick="printPage()" title="Print Page">
+      🖨️
+    </button>
+    <div class="quick-actions">
+      <button class="fab-btn" title="More Actions">
+        ⚡
+      </button>
+      <div class="quick-actions-menu">
+        <button onclick="increaseFontSize()">🔤+ Larger Text</button>
+        <button onclick="decreaseFontSize()">🔤- Smaller Text</button>
+        <button onclick="resetFontSize()">↩️ Reset Text</button>
+        <hr style="margin: 0.5rem 0; border-color: var(--mz-border-color, rgba(255,255,255,0.1));">
+        <button onclick="toggleHighContrast()">🌓 High Contrast</button>
+        <a href="{{ config.repo_url }}/edit/main/docs/{{ page.file.src_path }}" target="_blank">✏️ Edit on GitHub</a>
+      </div>
+    </div>
+  </div>
+  
+  {# Scroll Position Indicator #}
+  <div class="scroll-indicator" id="scroll-indicator">
+    Section: <span id="current-section">Introduction</span>
+  </div>
 {% endblock %}
 
-{# Enhanced Footer with Related Pages #}
+{# Enhanced Footer #}
 {% block footer %}
   {{ super() }}
 {% endblock %}
 
-{# JavaScript for Reading Progress and Keyboard Shortcuts #}
+{# JavaScript for All Interactive Features #}
 {% block scripts %}
   {{ super() }}
   <script>
-    // Reading Progress Bar
+    // ═══════════════════════════════════════════════════════════════════════
+    // READING PROGRESS & COMPLETION TRACKER
+    // ═══════════════════════════════════════════════════════════════════════
+    
     document.addEventListener('DOMContentLoaded', function() {
       const progressBar = document.getElementById('reading-progress');
+      const completionTracker = document.getElementById('completion-tracker');
+      const completionPercent = document.getElementById('completion-percent');
+      const progressCircle = document.querySelector('.progress-ring .progress');
       
-      if (progressBar) {
-        window.addEventListener('scroll', function() {
-          const scrollTop = window.scrollY;
-          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-          const progress = (scrollTop / docHeight) * 100;
-          progressBar.style.width = Math.min(progress, 100) + '%';
-        });
+      function updateProgress() {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = Math.min((scrollTop / docHeight) * 100, 100);
+        
+        // Update progress bar
+        if (progressBar) {
+          progressBar.style.width = progress + '%';
+        }
+        
+        // Update completion circle
+        if (progressCircle && completionPercent) {
+          const circumference = 50.27; // 2 * PI * 8
+          const offset = circumference - (progress / 100) * circumference;
+          progressCircle.style.strokeDashoffset = offset;
+          completionPercent.textContent = Math.round(progress) + '%';
+        }
       }
-
-      // Keyboard Shortcuts
+      
+      window.addEventListener('scroll', updateProgress);
+      updateProgress();
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // KEYBOARD SHORTCUTS
+      // ═══════════════════════════════════════════════════════════════════════
+      
       document.addEventListener('keydown', function(e) {
-        // Press '/' to focus search
-        if (e.key === '/' && !e.ctrlKey && !e.metaKey) {
-          const searchInput = document.querySelector('.md-search__input');
-          if (searchInput && document.activeElement !== searchInput) {
+        // Ignore if typing in input
+        if (document.activeElement.tagName === 'INPUT' || 
+            document.activeElement.tagName === 'TEXTAREA') return;
+        
+        switch(e.key.toLowerCase()) {
+          case '/':
             e.preventDefault();
-            searchInput.focus();
-          }
-        }
-        
-        // Press 'h' to go home
-        if (e.key === 'h' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
-          window.location.href = '{{ config.site_url }}';
-        }
-        
-        // Press 't' to toggle theme
-        if (e.key === 't' && !e.ctrlKey && !e.metaKey && document.activeElement.tagName !== 'INPUT') {
-          const toggle = document.querySelector('[data-md-component="palette"] button');
-          if (toggle) toggle.click();
+            document.querySelector('.md-search__input')?.focus();
+            break;
+          case 'h':
+            if (!e.ctrlKey && !e.metaKey) {
+              window.location.href = '{{ config.site_url }}';
+            }
+            break;
+          case 't':
+            document.querySelector('[data-md-component="palette"] button')?.click();
+            break;
+          case 'r':
+            toggleReadingMode();
+            break;
+          case 'escape':
+            if (document.body.classList.contains('reading-mode')) {
+              toggleReadingMode();
+            }
+            break;
+          case 'arrowleft':
+            if (e.altKey) {
+              document.querySelector('.md-footer__link--prev')?.click();
+            }
+            break;
+          case 'arrowright':
+            if (e.altKey) {
+              document.querySelector('.md-footer__link--next')?.click();
+            }
+            break;
         }
       });
-
-      // Show keyboard shortcut hint on first visit
-      if (!localStorage.getItem('shortcuts-seen')) {
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // KEYBOARD SHORTCUT HINT (First Visit)
+      // ═══════════════════════════════════════════════════════════════════════
+      
+      if (!localStorage.getItem('shortcuts-seen-v2')) {
         const hint = document.createElement('div');
         hint.className = 'shortcuts-hint visible';
         hint.innerHTML = `
           <strong>⌨️ Keyboard Shortcuts</strong><br>
           <kbd>/</kbd> Search &nbsp;
           <kbd>h</kbd> Home &nbsp;
-          <kbd>t</kbd> Toggle theme
+          <kbd>t</kbd> Theme<br>
+          <kbd>r</kbd> Reading Mode &nbsp;
+          <kbd>Alt+←/→</kbd> Navigate
         `;
         document.body.appendChild(hint);
         
         setTimeout(() => {
           hint.classList.remove('visible');
           setTimeout(() => hint.remove(), 300);
-        }, 5000);
+        }, 6000);
         
-        localStorage.setItem('shortcuts-seen', 'true');
+        localStorage.setItem('shortcuts-seen-v2', 'true');
       }
-
-      // Add copy feedback
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // SECTION TRACKING
+      // ═══════════════════════════════════════════════════════════════════════
+      
+      const headings = document.querySelectorAll('.md-content h2, .md-content h3');
+      const scrollIndicator = document.getElementById('scroll-indicator');
+      const currentSection = document.getElementById('current-section');
+      let scrollTimeout;
+      
+      function updateCurrentSection() {
+        let current = '';
+        headings.forEach(heading => {
+          const rect = heading.getBoundingClientRect();
+          if (rect.top < 150) {
+            current = heading.textContent.replace(/¶$/, '').trim();
+          }
+        });
+        
+        if (current && currentSection) {
+          currentSection.textContent = current;
+          scrollIndicator?.classList.add('visible');
+          
+          clearTimeout(scrollTimeout);
+          scrollTimeout = setTimeout(() => {
+            scrollIndicator?.classList.remove('visible');
+          }, 2000);
+        }
+      }
+      
+      window.addEventListener('scroll', updateCurrentSection);
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // PAGE NAVIGATION DOTS
+      // ═══════════════════════════════════════════════════════════════════════
+      
+      if (headings.length > 2) {
+        const dotsContainer = document.createElement('div');
+        dotsContainer.className = 'page-nav-dots';
+        
+        headings.forEach((heading, i) => {
+          if (heading.tagName === 'H2') {
+            const dot = document.createElement('div');
+            dot.className = 'page-nav-dot';
+            dot.setAttribute('data-title', heading.textContent.replace(/¶$/, '').trim().substring(0, 30));
+            dot.onclick = () => heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            dotsContainer.appendChild(dot);
+          }
+        });
+        
+        if (dotsContainer.children.length > 1) {
+          document.body.appendChild(dotsContainer);
+          
+          // Update active dot on scroll
+          window.addEventListener('scroll', () => {
+            const dots = dotsContainer.querySelectorAll('.page-nav-dot');
+            let activeIndex = 0;
+            
+            document.querySelectorAll('.md-content h2').forEach((h, i) => {
+              if (h.getBoundingClientRect().top < 200) activeIndex = i;
+            });
+            
+            dots.forEach((dot, i) => {
+              dot.classList.toggle('active', i === activeIndex);
+            });
+          });
+        }
+      }
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // TEXT SELECTION POPUP
+      // ═══════════════════════════════════════════════════════════════════════
+      
+      const selectionPopup = document.getElementById('selection-popup');
+      
+      document.addEventListener('mouseup', function(e) {
+        const selection = window.getSelection();
+        const text = selection.toString().trim();
+        
+        if (text.length > 0 && selectionPopup) {
+          const range = selection.getRangeAt(0);
+          const rect = range.getBoundingClientRect();
+          
+          selectionPopup.style.left = (rect.left + rect.width / 2 - 75) + 'px';
+          selectionPopup.style.top = (rect.top + window.scrollY - 50) + 'px';
+          selectionPopup.classList.add('visible');
+        } else if (selectionPopup) {
+          selectionPopup.classList.remove('visible');
+        }
+      });
+      
+      document.addEventListener('mousedown', function(e) {
+        if (!selectionPopup?.contains(e.target)) {
+          selectionPopup?.classList.remove('visible');
+        }
+      });
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // COPY BUTTON FEEDBACK
+      // ═══════════════════════════════════════════════════════════════════════
+      
       document.querySelectorAll('.md-clipboard').forEach(btn => {
         btn.addEventListener('click', function() {
-          const originalTitle = this.title;
-          this.title = 'Copied!';
-          setTimeout(() => { this.title = originalTitle; }, 2000);
+          const original = this.innerHTML;
+          this.innerHTML = '✓';
+          this.style.color = '#00c853';
+          setTimeout(() => {
+            this.innerHTML = original;
+            this.style.color = '';
+          }, 2000);
         });
       });
-
-      // Smooth scroll for anchor links
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // SMOOTH SCROLL FOR ANCHORS
+      // ═══════════════════════════════════════════════════════════════════════
+      
       document.querySelectorAll('a[href^="#"]').forEach(anchor => {
         anchor.addEventListener('click', function(e) {
           const target = document.querySelector(this.getAttribute('href'));
@@ -145,6 +697,131 @@
           }
         });
       });
+      
+      // ═══════════════════════════════════════════════════════════════════════
+      // IMAGE ZOOM ON CLICK
+      // ═══════════════════════════════════════════════════════════════════════
+      
+      document.querySelectorAll('.md-content img').forEach(img => {
+        img.style.cursor = 'zoom-in';
+        img.addEventListener('click', function() {
+          if (typeof GLightbox !== 'undefined') return; // Let glightbox handle it
+          
+          const overlay = document.createElement('div');
+          overlay.style.cssText = `
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.9); z-index: 10000;
+            display: flex; align-items: center; justify-content: center;
+            cursor: zoom-out;
+          `;
+          
+          const bigImg = document.createElement('img');
+          bigImg.src = this.src;
+          bigImg.style.cssText = 'max-width: 90%; max-height: 90%; border-radius: 8px;';
+          
+          overlay.appendChild(bigImg);
+          overlay.onclick = () => overlay.remove();
+          document.body.appendChild(overlay);
+        });
+      });
+    });
+    
+    // ═══════════════════════════════════════════════════════════════════════
+    // GLOBAL FUNCTIONS
+    // ═══════════════════════════════════════════════════════════════════════
+    
+    function toggleReadingMode() {
+      document.body.classList.toggle('reading-mode');
+      const btn = document.querySelector('.fab-btn');
+      if (btn) btn.classList.toggle('active', document.body.classList.contains('reading-mode'));
+    }
+    
+    function scrollToTop() {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    
+    function printPage() {
+      window.print();
+    }
+    
+    function copyPageLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const btn = document.querySelector('.copy-link-btn');
+        if (btn) {
+          const original = btn.innerHTML;
+          btn.innerHTML = '✓ Copied!';
+          btn.style.background = 'var(--md-accent-fg-color)';
+          btn.style.color = 'white';
+          setTimeout(() => {
+            btn.innerHTML = original;
+            btn.style.background = '';
+            btn.style.color = '';
+          }, 2000);
+        }
+      });
+    }
+    
+    function copySelection() {
+      const text = window.getSelection().toString();
+      navigator.clipboard.writeText(text);
+      document.getElementById('selection-popup')?.classList.remove('visible');
+    }
+    
+    function searchSelection() {
+      const text = window.getSelection().toString();
+      document.querySelector('.md-search__input').value = text;
+      document.querySelector('.md-search__input').focus();
+      document.getElementById('selection-popup')?.classList.remove('visible');
+    }
+    
+    function highlightSelection() {
+      const selection = window.getSelection();
+      if (selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
+        const mark = document.createElement('mark');
+        mark.style.cssText = 'background: rgba(255, 213, 79, 0.4); padding: 0 2px; border-radius: 2px;';
+        range.surroundContents(mark);
+      }
+      document.getElementById('selection-popup')?.classList.remove('visible');
+    }
+    
+    // Font Size Controls
+    let currentFontSize = 100;
+    
+    function increaseFontSize() {
+      currentFontSize = Math.min(currentFontSize + 10, 150);
+      document.querySelector('.md-content').style.fontSize = currentFontSize + '%';
+      localStorage.setItem('fontSize', currentFontSize);
+    }
+    
+    function decreaseFontSize() {
+      currentFontSize = Math.max(currentFontSize - 10, 70);
+      document.querySelector('.md-content').style.fontSize = currentFontSize + '%';
+      localStorage.setItem('fontSize', currentFontSize);
+    }
+    
+    function resetFontSize() {
+      currentFontSize = 100;
+      document.querySelector('.md-content').style.fontSize = '';
+      localStorage.removeItem('fontSize');
+    }
+    
+    function toggleHighContrast() {
+      document.body.classList.toggle('high-contrast');
+      localStorage.setItem('highContrast', document.body.classList.contains('high-contrast'));
+    }
+    
+    // Restore saved preferences
+    document.addEventListener('DOMContentLoaded', function() {
+      const savedFontSize = localStorage.getItem('fontSize');
+      if (savedFontSize) {
+        currentFontSize = parseInt(savedFontSize);
+        document.querySelector('.md-content').style.fontSize = currentFontSize + '%';
+      }
+      
+      if (localStorage.getItem('highContrast') === 'true') {
+        document.body.classList.add('high-contrast');
+      }
     });
   </script>
 {% endblock %}
