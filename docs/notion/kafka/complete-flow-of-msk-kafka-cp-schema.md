@@ -3,25 +3,7 @@
 
 ## How we were before the Apache Kafka:
 This image or design explains in detail what we were and how it was hard to make the same flow as we are doing today with the Apache Kafka.
-
-!!! note "Architecture Diagram"
-    *Diagram showing direct service-to-service communication pattern where each service calls multiple other services directly, creating tight coupling.*
-
-    ```mermaid
-    graph LR
-        A[Order Service] --> B[Payment Service]
-        A --> C[Inventory Service]
-        A --> D[Notification Service]
-        A --> E[Shipping Service]
-        B --> F[Fraud Detection]
-        C --> G[Warehouse Service]
-        
-        style A fill:#ff6b6b,stroke:#333,stroke-width:2px
-        style B fill:#4ecdc4,stroke:#333
-        style C fill:#4ecdc4,stroke:#333
-        style D fill:#4ecdc4,stroke:#333
-        style E fill:#4ecdc4,stroke:#333
-    ```
+![image](https://prod-files-secure.s3.us-west-2.amazonaws.com/2829f2a9-3248-817e-832a-00036f0016c8/4400a874-b948-4e43-95e6-135e4a0836f4/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466RJSC3647%2F20261207%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261207T125543Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCg6hP%2BRLRw%2FEEnaeEeOCfWsHlGs%2FoAiS4IPOCye0XcDQIgXFmQLTyZnfvOf7qumdBKVnTEuRbwdARc%2B0hJA%2Bfqv8AqiAQIxf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJ9%2F4HR5xPGSXpdK6yrcA1A73%2Be3zQBfZHQaf%2Fbl04L3ydurKlA4UljCsBkaMXHrMZZwGsm8zjThTVehR0hb9CnP7dARZkcmbMgXMUZkHvXr1cDdObJ%2FKZBa0tMvfWg7VtxDi4x4yvqiRqxeZ7MHXfEGyo6hAHzedTpGtTeOI4y2eVL9JRgmoCU5bmtRkzSOVcfI4FNVmPrJVeEQDnoPskURZqjcuEB21UrCM1gvX0zgFdtVP1NX%2FwT4Qlf%2Brr6AYK9imdh9373fjyvTsG%2FBk8XjJXIzFrQS3BkPLdfka1XNwwxRv25RKGBJwgqoa9BpBaa4Fg%2FMYFJPNK5x1pkpEEgOOIK06Ce%2Fr%2BKmX6FKx%2BMxvGD2OFtS5ChWG3L3cFZICH8q7lrZA9EkaXrV7ka3pWCcep4CEyJ%2F1pGFUzM65meQT38xYxVXdGMh0jdkoZrcg99VBtj%2B5e5cRXpaJ9P3HUiKgSjcbBsURtmue1GfJMWGuGFLYrc12wkOYLt0B7GbsEh9qa9LS24%2B3ofhPjtxvDGahSP1iYsaldr56ZXTXI9BHv%2BeFu4B1mryqpyIpxU2QOUck%2BQ1MOvM%2B7eRsfHm0BVrLhJUpWicqtW5mIu%2BmYU1Gz3X55iqRb1%2FjAypLymg1dl6G9uiTcjCo%2BmXMMHD2tgGOqUB0cDLTohbpkT6b5hwby%2FAfZUh3qCWerHiCXzTZTDHKFl4yBweqZY5Izrqag2OEVWhNfqcmih6eSTfY5u%2FeoYnAgkmEVBrTDMTT0HqIe7mreYn4kwPc1V95Skhj8bltFgd%2BffmN5t4TQdE74IAsO93Qko6EV3uBCsqyq8%2BkEiJlApuVd30QA%2FZH%2B5VtVCC20IAxP69WXQz7mc3zkh9%2BEhOcQ6B2PE5&X-Amz-Signature=d6a69ae48f2d9cfb0eb4041e77fa7e6c65a53129da46243342904b14a06163ed&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
 
 Possible problems:
 1. **Tight coupling:** Order Service needs to know which services it must call.
@@ -32,26 +14,7 @@ Possible problems:
 
 ## **How does Kafka solve this problem?**
 Instead of directly calling every service, Order Service publishes an event to Kafka.
-
-!!! success "Event-Driven Architecture with Kafka"
-    *Diagram showing how Kafka acts as a central message broker, decoupling services.*
-
-    ```mermaid
-    graph LR
-        A[Order Service] --> K[Apache Kafka]
-        K --> B[Payment Service]
-        K --> C[Inventory Service]
-        K --> D[Notification Service]
-        K --> E[Shipping Service]
-        
-        style A fill:#ff6b6b,stroke:#333,stroke-width:2px
-        style K fill:#f39c12,stroke:#333,stroke-width:3px
-        style B fill:#4ecdc4,stroke:#333
-        style C fill:#4ecdc4,stroke:#333
-        style D fill:#4ecdc4,stroke:#333
-        style E fill:#4ecdc4,stroke:#333
-    ```
-
+![image](https://prod-files-secure.s3.us-west-2.amazonaws.com/2829f2a9-3248-817e-832a-00036f0016c8/9dda05c5-556e-44d6-845c-852f6235087a/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=ASIAZI2LB466RJSC3647%2F20261207%2Fus-west-2%2Fs3%2Faws4_request&X-Amz-Date=20261207T125543Z&X-Amz-Expires=3600&X-Amz-Security-Token=IQoJb3JpZ2luX2VjEPz%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FwEaCXVzLXdlc3QtMiJHMEUCIQCg6hP%2BRLRw%2FEEnaeEeOCfWsHlGs%2FoAiS4IPOCye0XcDQIgXFmQLTyZnfvOf7qumdBKVnTEuRbwdARc%2B0hJA%2Bfqv8AqiAQIxf%2F%2F%2F%2F%2F%2F%2F%2F%2F%2FARAAGgw2Mzc0MjMxODM4MDUiDJ9%2F4HR5xPGSXpdK6yrcA1A73%2Be3zQBfZHQaf%2Fbl04L3ydurKlA4UljCsBkaMXHrMZZwGsm8zjThTVehR0hb9CnP7dARZkcmbMgXMUZkHvXr1cDdObJ%2FKZBa0tMvfWg7VtxDi4x4yvqiRqxeZ7MHXfEGyo6hAHzedTpGtTeOI4y2eVL9JRgmoCU5bmtRkzSOVcfI4FNVmPrJVeEQDnoPskURZqjcuEB21UrCM1gvX0zgFdtVP1NX%2FwT4Qlf%2Brr6AYK9imdh9373fjyvTsG%2FBk8XjJXIzFrQS3BkPLdfka1XNwwxRv25RKGBJwgqoa9BpBaa4Fg%2FMYFJPNK5x1pkpEEgOOIK06Ce%2Fr%2BKmX6FKx%2BMxvGD2OFtS5ChWG3L3cFZICH8q7lrZA9EkaXrV7ka3pWCcep4CEyJ%2F1pGFUzM65meQT38xYxVXdGMh0jdkoZrcg99VBtj%2B5e5cRXpaJ9P3HUiKgSjcbBsURtmue1GfJMWGuGFLYrc12wkOYLt0B7GbsEh9qa9LS24%2B3ofhPjtxvDGahSP1iYsaldr56ZXTXI9BHv%2BeFu4B1mryqpyIpxU2QOUck%2BQ1MOvM%2B7eRsfHm0BVrLhJUpWicqtW5mIu%2BmYU1Gz3X55iqRb1%2FjAypLymg1dl6G9uiTcjCo%2BmXMMHD2tgGOqUB0cDLTohbpkT6b5hwby%2FAfZUh3qCWerHiCXzTZTDHKFl4yBweqZY5Izrqag2OEVWhNfqcmih6eSTfY5u%2FeoYnAgkmEVBrTDMTT0HqIe7mreYn4kwPc1V95Skhj8bltFgd%2BffmN5t4TQdE74IAsO93Qko6EV3uBCsqyq8%2BkEiJlApuVd30QA%2FZH%2B5VtVCC20IAxP69WXQz7mc3zkh9%2BEhOcQ6B2PE5&X-Amz-Signature=8223e9e6f072437c42bf8f395fc0127fbcf900a78b62739d19ad2924c804109e&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject)
 For example:
 1. User places an order.
 1. Order Service publishes **`OrderCreated`** to Kafka.
@@ -82,3 +45,4 @@ You can use this definition:
 - REST API: I want to talk directly to a particular service.
 - Kafka: I want to publish an event, and whoever is interested can consume it.
 That's the main problem Kafka helps solve: **tight coupling and direct dependencies between services.**
+
