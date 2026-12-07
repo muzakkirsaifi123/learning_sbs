@@ -1249,12 +1249,16 @@ html {
 
 body.high-contrast {
   --md-default-bg-color: #000000 !important;
+  --md-default-bg-color--light: #0a0a0a !important;
   --md-default-fg-color: #ffffff !important;
+  --md-default-fg-color--light: #e0e0e0 !important;
   --md-accent-fg-color: #00ffff !important;
+  --mz-border-color: #ffffff !important;
 }
 
 body.high-contrast .md-typeset a {
   color: #ffff00 !important;
+  text-decoration: underline !important;
 }
 
 body.high-contrast .md-header,
@@ -1268,6 +1272,65 @@ body.high-contrast code {
   background: #1a1a1a !important;
   border-color: #ffffff !important;
 }
+
+body.high-contrast .md-nav__link:hover,
+body.high-contrast .md-nav__link--active {
+  background: #333 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DYSLEXIA FRIENDLY MODE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body.dyslexia-mode .md-typeset,
+body.dyslexia-mode .md-typeset p,
+body.dyslexia-mode .md-typeset li,
+body.dyslexia-mode .md-typeset td {
+  font-family: 'Comic Sans MS', 'OpenDyslexic', cursive, sans-serif !important;
+  letter-spacing: 0.05em !important;
+  word-spacing: 0.15em !important;
+  line-height: 1.8 !important;
+}
+
+body.dyslexia-mode .md-typeset p {
+  margin-bottom: 1.5em !important;
+}
+
+body.dyslexia-mode .md-typeset h1,
+body.dyslexia-mode .md-typeset h2,
+body.dyslexia-mode .md-typeset h3 {
+  letter-spacing: 0.02em !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LINE FOCUS MODE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+body.line-focus-mode .line-focus-overlay {
+  display: block !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SCROLL REVEAL ANIMATIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.scroll-reveal.revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger delays for multiple elements */
+.scroll-reveal:nth-child(1) { transition-delay: 0.1s; }
+.scroll-reveal:nth-child(2) { transition-delay: 0.15s; }
+.scroll-reveal:nth-child(3) { transition-delay: 0.2s; }
+.scroll-reveal:nth-child(4) { transition-delay: 0.25s; }
+.scroll-reveal:nth-child(5) { transition-delay: 0.3s; }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    KEYBOARD SHORTCUTS HINT

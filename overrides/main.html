@@ -1,827 +1,1900 @@
 {% extends "base.html" %}
 
-{# Reading Progress Bar & Extra Styles #}
+{# ═══════════════════════════════════════════════════════════════════════════
+   ULTRA PREMIUM UI - MuzOps Learning Zone v2.0
+   ═══════════════════════════════════════════════════════════════════════════ #}
+
 {% block extrahead %}
   {{ super() }}
   <style>
-    /* Reading Progress Bar */
-    .reading-progress {
+    /* ═══════════════════════════════════════════════════════════════════════
+       CSS VARIABLES
+       ═══════════════════════════════════════════════════════════════════════ */
+    :root {
+      --premium-gradient: linear-gradient(135deg, var(--md-accent-fg-color), #06b6d4, #8b5cf6);
+      --rainbow-gradient: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #54a0ff, #5f27cd);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      --neon-glow: 0 0 20px var(--md-accent-fg-color), 0 0 40px var(--md-accent-fg-color), 0 0 60px var(--md-accent-fg-color);
+    }
+    
+    [data-md-color-scheme="default"] {
+      --glass-bg: rgba(0, 0, 0, 0.02);
+      --glass-border: rgba(0, 0, 0, 0.08);
+      --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       ANIMATED GRADIENT TEXT
+       ═══════════════════════════════════════════════════════════════════════ */
+    .gradient-text {
+      background: var(--rainbow-gradient);
+      background-size: 300% 300%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: gradientShift 5s ease infinite;
+    }
+    
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       PARTICLE BACKGROUND
+       ═══════════════════════════════════════════════════════════════════════ */
+    #particles-canvas {
       position: fixed;
       top: 0;
       left: 0;
-      width: 0%;
-      height: 3px;
-      background: linear-gradient(90deg, var(--md-accent-fg-color), #06b6d4, #8b5cf6);
-      z-index: 9999;
-      transition: width 0.1s linear;
-      box-shadow: 0 0 10px var(--md-accent-fg-color);
-    }
-    
-    /* Page Header Meta */
-    .page-header-meta {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
-    }
-    
-    /* Floating Action Buttons */
-    .fab-container {
-      position: fixed;
-      bottom: 80px;
-      right: 20px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      z-index: 100;
-    }
-    
-    .fab-btn {
-      width: 45px;
-      height: 45px;
-      border-radius: 50%;
-      border: none;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.2rem;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-      background: var(--md-default-bg-color);
-      color: var(--md-default-fg-color);
-      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
-    }
-    
-    .fab-btn:hover {
-      transform: scale(1.1);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
-    }
-    
-    .fab-btn.active {
-      background: var(--md-accent-fg-color);
-      color: white;
-    }
-    
-    /* Table of Contents Mini Map */
-    .toc-minimap {
-      position: fixed;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 4px;
-      background: var(--md-default-bg-color--light);
-      border-radius: 4px;
-      z-index: 50;
-      display: none;
-    }
-    
-    @media (min-width: 1400px) {
-      .toc-minimap { display: block; }
-    }
-    
-    .toc-minimap-item {
       width: 100%;
-      height: 20px;
-      background: transparent;
-      transition: background 0.2s;
-      cursor: pointer;
-      border-radius: 2px;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+      opacity: 0.5;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       MORPHING BLOB BACKGROUND
+       ═══════════════════════════════════════════════════════════════════════ */
+    .blob-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: -2;
     }
     
-    .toc-minimap-item:hover,
-    .toc-minimap-item.active {
+    .blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.3;
+      animation: blobFloat 20s ease-in-out infinite;
+    }
+    
+    .blob-1 {
+      width: 600px;
+      height: 600px;
       background: var(--md-accent-fg-color);
+      top: -200px;
+      right: -200px;
+      animation-delay: 0s;
     }
     
-    /* Reading Mode */
-    body.reading-mode .md-sidebar,
-    body.reading-mode .md-header,
-    body.reading-mode .md-tabs {
-      display: none !important;
+    .blob-2 {
+      width: 500px;
+      height: 500px;
+      background: #8b5cf6;
+      bottom: -150px;
+      left: -150px;
+      animation-delay: -5s;
     }
     
-    body.reading-mode .md-content {
-      max-width: 800px;
-      margin: 2rem auto;
-      padding: 0 2rem;
+    .blob-3 {
+      width: 400px;
+      height: 400px;
+      background: #06b6d4;
+      top: 50%;
+      left: 50%;
+      animation-delay: -10s;
     }
     
-    body.reading-mode .md-main__inner {
-      margin: 0;
+    @keyframes blobFloat {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(50px, -50px) scale(1.1); }
+      50% { transform: translate(-30px, 30px) scale(0.9); }
+      75% { transform: translate(-50px, -30px) scale(1.05); }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       CURSOR TRAIL EFFECT
+       ═══════════════════════════════════════════════════════════════════════ */
+    .cursor-trail {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--md-accent-fg-color);
+      pointer-events: none;
+      z-index: 99998;
+      opacity: 0;
+      transition: opacity 0.3s;
     }
     
-    /* Focus Mode Overlay */
-    .focus-overlay {
+    body.cursor-trail-enabled .cursor-trail {
+      opacity: 1;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       3D CARD TILT EFFECT
+       ═══════════════════════════════════════════════════════════════════════ */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform 0.1s ease;
+    }
+    
+    .tilt-card-inner {
+      transform: translateZ(30px);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       COMMAND PALETTE (Cmd+K)
+       ═══════════════════════════════════════════════════════════════════════ */
+    .command-palette-overlay {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(0,0,0,0.5);
-      z-index: 90;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(10px);
+      z-index: 100000;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding-top: 15vh;
       opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.3s;
+      visibility: hidden;
+      transition: all 0.2s ease;
     }
     
-    body.reading-mode .focus-overlay {
+    .command-palette-overlay.open {
       opacity: 1;
-      pointer-events: auto;
+      visibility: visible;
     }
     
-    /* Copy Link Button */
-    .copy-link-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.3rem 0.6rem;
-      font-size: 0.75rem;
-      background: var(--md-default-bg-color--light);
-      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
-      border-radius: 4px;
-      cursor: pointer;
+    .command-palette {
+      width: 600px;
+      max-width: 90vw;
+      background: var(--md-default-bg-color);
+      border-radius: 16px;
+      box-shadow: 0 25px 100px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+      transform: scale(0.95) translateY(-20px);
+      transition: transform 0.2s ease;
+    }
+    
+    .command-palette-overlay.open .command-palette {
+      transform: scale(1) translateY(0);
+    }
+    
+    .command-palette-input {
+      width: 100%;
+      padding: 1.25rem 1.5rem;
+      border: none;
+      background: transparent;
+      font-size: 1.1rem;
+      color: var(--md-default-fg-color);
+      outline: none;
+      border-bottom: 1px solid var(--glass-border);
+    }
+    
+    .command-palette-input::placeholder {
       color: var(--md-default-fg-color--light);
+    }
+    
+    .command-palette-results {
+      max-height: 400px;
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+    
+    .command-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.875rem 1rem;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    
+    .command-item:hover,
+    .command-item.selected {
+      background: var(--glass-bg);
+    }
+    
+    .command-item.selected {
+      background: var(--md-accent-fg-color);
+      color: white;
+    }
+    
+    .command-item-icon {
+      font-size: 1.3rem;
+      width: 32px;
+      text-align: center;
+    }
+    
+    .command-item-content {
+      flex: 1;
+    }
+    
+    .command-item-title {
+      font-weight: 500;
+    }
+    
+    .command-item-subtitle {
+      font-size: 0.8rem;
+      opacity: 0.7;
+    }
+    
+    .command-item-shortcut {
+      display: flex;
+      gap: 0.3rem;
+    }
+    
+    .command-item-shortcut kbd {
+      padding: 0.2rem 0.5rem;
+      background: var(--glass-bg);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      border: 1px solid var(--glass-border);
+    }
+    
+    .command-palette-footer {
+      padding: 0.75rem 1rem;
+      border-top: 1px solid var(--glass-border);
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--md-default-fg-color--light);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       POMODORO TIMER
+       ═══════════════════════════════════════════════════════════════════════ */
+    .pomodoro-widget {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--md-default-bg-color);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      display: none;
+      min-width: 200px;
+    }
+    
+    .pomodoro-widget.visible {
+      display: block;
+      animation: slideUp 0.3s ease;
+    }
+    
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .pomodoro-time {
+      font-size: 2.5rem;
+      font-weight: 800;
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--premium-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .pomodoro-label {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--md-default-fg-color--light);
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .pomodoro-controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+    
+    .pomodoro-btn {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+      background: var(--glass-bg);
+      color: var(--md-default-fg-color);
+      border: 1px solid var(--glass-border);
+    }
+    
+    .pomodoro-btn:hover {
+      background: var(--md-accent-fg-color);
+      color: white;
+    }
+    
+    .pomodoro-btn.primary {
+      background: var(--md-accent-fg-color);
+      color: white;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       ACHIEVEMENT BADGES
+       ═══════════════════════════════════════════════════════════════════════ */
+    .achievement-popup {
+      position: fixed;
+      top: 100px;
+      right: 20px;
+      background: linear-gradient(135deg, #ffd700, #ffb347);
+      color: #000;
+      padding: 1rem 1.5rem;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(255, 215, 0, 0.4);
+      z-index: 100001;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transform: translateX(400px);
+      transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+    
+    .achievement-popup.show {
+      transform: translateX(0);
+    }
+    
+    .achievement-icon {
+      font-size: 2.5rem;
+    }
+    
+    .achievement-content h4 {
+      font-weight: 700;
+      margin: 0 0 0.25rem 0;
+    }
+    
+    .achievement-content p {
+      margin: 0;
+      font-size: 0.85rem;
+      opacity: 0.8;
+    }
+    
+    .badges-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+    }
+    
+    .badge-item {
+      text-align: center;
+      padding: 0.75rem;
+      background: var(--glass-bg);
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
       transition: all 0.2s;
     }
     
-    .copy-link-btn:hover {
-      background: var(--md-accent-fg-color);
-      color: white;
+    .badge-item.locked {
+      opacity: 0.4;
+      filter: grayscale(1);
+    }
+    
+    .badge-item:not(.locked):hover {
+      transform: scale(1.1);
       border-color: var(--md-accent-fg-color);
     }
     
-    /* Text Selection Popup */
-    .selection-popup {
-      position: absolute;
-      background: var(--md-default-bg-color);
-      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
-      border-radius: 8px;
-      padding: 0.5rem;
+    .badge-icon {
+      font-size: 1.75rem;
+      margin-bottom: 0.25rem;
+    }
+    
+    .badge-name {
+      font-size: 0.65rem;
+      color: var(--md-default-fg-color--light);
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       READING STREAK & XP
+       ═══════════════════════════════════════════════════════════════════════ */
+    .xp-bar {
+      height: 6px;
+      background: var(--glass-bg);
+      border-radius: 3px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    
+    .xp-fill {
+      height: 100%;
+      background: var(--premium-gradient);
+      border-radius: 3px;
+      transition: width 0.5s ease;
+    }
+    
+    .xp-label {
       display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--md-default-fg-color--light);
+    }
+    
+    .streak-counter {
+      display: flex;
+      align-items: center;
       gap: 0.5rem;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      padding: 0.5rem 1rem;
+      background: linear-gradient(135deg, #ff6b6b, #feca57);
+      border-radius: 20px;
+      font-weight: 700;
+      color: #000;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       RESUME READING
+       ═══════════════════════════════════════════════════════════════════════ */
+    .resume-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--md-default-bg-color);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
       z-index: 1000;
-      opacity: 0;
-      transform: translateY(10px);
-      transition: all 0.2s;
-      pointer-events: none;
+      transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
     }
     
-    .selection-popup.visible {
-      opacity: 1;
-      transform: translateY(0);
-      pointer-events: auto;
+    .resume-banner.show {
+      transform: translateX(-50%) translateY(0);
     }
     
-    .selection-popup button {
-      background: transparent;
-      border: none;
-      padding: 0.4rem 0.6rem;
-      cursor: pointer;
-      border-radius: 4px;
-      color: var(--md-default-fg-color);
-      font-size: 0.85rem;
-      transition: all 0.2s;
+    .resume-banner-content {
+      flex: 1;
     }
     
-    .selection-popup button:hover {
+    .resume-banner-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    
+    .resume-banner-subtitle {
+      font-size: 0.8rem;
+      color: var(--md-default-fg-color--light);
+    }
+    
+    .resume-banner-btn {
+      padding: 0.5rem 1rem;
       background: var(--md-accent-fg-color);
       color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
     }
     
-    /* Scroll to Section Indicator */
-    .scroll-indicator {
-      position: fixed;
-      left: 50%;
-      bottom: 30px;
-      transform: translateX(-50%);
-      background: var(--md-default-bg-color);
-      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
-      border-radius: 20px;
-      padding: 0.5rem 1rem;
-      font-size: 0.8rem;
+    .resume-banner-btn:hover {
+      transform: scale(1.05);
+    }
+    
+    .resume-banner-close {
+      background: none;
+      border: none;
       color: var(--md-default-fg-color--light);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      cursor: pointer;
+      font-size: 1.2rem;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       READING LIST / QUEUE
+       ═══════════════════════════════════════════════════════════════════════ */
+    .reading-list-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem;
+      background: var(--glass-bg);
+      border-radius: 10px;
+      margin-bottom: 0.5rem;
+      transition: all 0.2s;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    
+    .reading-list-item:hover {
+      border-color: var(--md-accent-fg-color);
+      transform: translateX(5px);
+    }
+    
+    .reading-list-item-number {
+      width: 24px;
+      height: 24px;
+      background: var(--md-accent-fg-color);
+      color: white;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       MILESTONE CELEBRATION
+       ═══════════════════════════════════════════════════════════════════════ */
+    .milestone-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100002;
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.3s;
+    }
+    
+    .milestone-overlay.show {
+      opacity: 1;
+      visibility: visible;
+    }
+    
+    .milestone-content {
+      text-align: center;
+      transform: scale(0.5);
+      transition: transform 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    }
+    
+    .milestone-overlay.show .milestone-content {
+      transform: scale(1);
+    }
+    
+    .milestone-emoji {
+      font-size: 5rem;
+      animation: bounce 0.5s ease infinite alternate;
+    }
+    
+    @keyframes bounce {
+      from { transform: translateY(0); }
+      to { transform: translateY(-20px); }
+    }
+    
+    .milestone-text {
+      font-size: 2rem;
+      font-weight: 800;
+      color: white;
+      margin-top: 1rem;
+    }
+    
+    .milestone-subtext {
+      color: rgba(255,255,255,0.7);
+      margin-top: 0.5rem;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       STICKY SECTION HEADERS
+       ═══════════════════════════════════════════════════════════════════════ */
+    .md-typeset h2 {
+      position: sticky;
+      top: 70px;
+      background: var(--md-default-bg-color);
+      z-index: 10;
+      padding: 0.5rem 0;
+      margin-top: 0;
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       SMOOTH THEME TRANSITION
+       ═══════════════════════════════════════════════════════════════════════ */
+    .theme-transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--md-default-bg-color);
+      z-index: 999999;
+      pointer-events: none;
       opacity: 0;
       transition: opacity 0.3s;
-      z-index: 100;
     }
     
-    .scroll-indicator.visible {
+    .theme-transition-overlay.active {
       opacity: 1;
     }
-    
-    /* Estimated Completion */
-    .completion-tracker {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.4rem 0.8rem;
-      background: var(--md-default-bg-color--light);
-      border-radius: 20px;
-      font-size: 0.8rem;
-      color: var(--md-default-fg-color--light);
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       DEEP LINKING HIGHLIGHT
+       ═══════════════════════════════════════════════════════════════════════ */
+    .deep-link-highlight {
+      animation: highlightPulse 2s ease;
     }
     
-    .completion-tracker .progress-ring {
-      width: 20px;
-      height: 20px;
+    @keyframes highlightPulse {
+      0%, 100% { background: transparent; }
+      50% { background: rgba(45, 212, 191, 0.3); }
     }
-    
-    .completion-tracker .progress-ring circle {
-      fill: none;
-      stroke-width: 3;
-    }
-    
-    .completion-tracker .progress-ring .bg {
-      stroke: var(--mz-border-color, rgba(255,255,255,0.1));
-    }
-    
-    .completion-tracker .progress-ring .progress {
-      stroke: var(--md-accent-fg-color);
-      stroke-linecap: round;
-      transform: rotate(-90deg);
-      transform-origin: center;
-      transition: stroke-dashoffset 0.3s;
-    }
-    
-    /* Quick Actions Tooltip */
-    .quick-actions {
-      position: relative;
-      display: inline-block;
-    }
-    
-    .quick-actions-menu {
-      position: absolute;
-      bottom: 100%;
-      right: 0;
-      background: var(--md-default-bg-color);
-      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
-      border-radius: 8px;
-      padding: 0.5rem;
-      margin-bottom: 0.5rem;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(10px);
-      transition: all 0.2s;
-      min-width: 150px;
-    }
-    
-    .quick-actions:hover .quick-actions-menu {
-      opacity: 1;
-      visibility: visible;
-      transform: translateY(0);
-    }
-    
-    .quick-actions-menu a,
-    .quick-actions-menu button {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      width: 100%;
-      padding: 0.5rem 0.75rem;
-      background: transparent;
-      border: none;
-      color: var(--md-default-fg-color);
-      font-size: 0.85rem;
-      text-decoration: none;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: all 0.2s;
-      text-align: left;
-    }
-    
-    .quick-actions-menu a:hover,
-    .quick-actions-menu button:hover {
-      background: var(--md-default-bg-color--light);
-      color: var(--md-accent-fg-color);
-    }
-    
-    /* Breadcrumb Enhancement */
-    .md-path {
-      font-size: 0.85rem;
-      margin-bottom: 1rem;
-    }
-    
-    /* Page Navigation Dots */
-    .page-nav-dots {
-      position: fixed;
-      right: 20px;
-      top: 50%;
-      transform: translateY(-50%);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      z-index: 50;
-    }
-    
-    .page-nav-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--mz-border-color, rgba(255,255,255,0.2));
-      cursor: pointer;
-      transition: all 0.2s;
-      position: relative;
-    }
-    
-    .page-nav-dot:hover,
-    .page-nav-dot.active {
-      background: var(--md-accent-fg-color);
-      transform: scale(1.3);
-    }
-    
-    .page-nav-dot::before {
-      content: attr(data-title);
-      position: absolute;
-      right: 20px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: var(--md-default-bg-color);
-      border: 1px solid var(--mz-border-color, rgba(255,255,255,0.1));
-      padding: 0.3rem 0.6rem;
-      border-radius: 4px;
-      font-size: 0.75rem;
-      white-space: nowrap;
-      opacity: 0;
-      visibility: hidden;
-      transition: all 0.2s;
-      color: var(--md-default-fg-color);
-    }
-    
-    .page-nav-dot:hover::before {
-      opacity: 1;
-      visibility: visible;
-    }
-    
-    @media (max-width: 1200px) {
-      .page-nav-dots { display: none; }
-    }
+
+    /* ═══════════════════════════════════════════════════════════════════════
+       ALL PREVIOUS STYLES (CONDENSED)
+       ═══════════════════════════════════════════════════════════════════════ */
+    .reading-progress{position:fixed;top:0;left:0;width:0%;height:3px;background:var(--premium-gradient);z-index:9999;transition:width 0.1s linear;box-shadow:0 0 20px var(--md-accent-fg-color)}
+    .page-header-meta{display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;margin-bottom:1.5rem;padding:1rem;background:var(--glass-bg);backdrop-filter:blur(10px);border-radius:12px;border:1px solid var(--glass-border)}
+    .meta-btn{display:inline-flex;align-items:center;gap:0.4rem;padding:0.4rem 0.75rem;font-size:0.8rem;background:var(--md-default-bg-color);border:1px solid var(--glass-border);border-radius:20px;cursor:pointer;color:var(--md-default-fg-color--light);transition:all 0.2s ease}
+    .meta-btn:hover{background:var(--md-accent-fg-color);color:white;border-color:var(--md-accent-fg-color);transform:translateY(-2px)}
+    .meta-btn.active{background:var(--md-accent-fg-color);color:white}
+    .fab-container{position:fixed;bottom:90px;right:20px;display:flex;flex-direction:column;gap:12px;z-index:100}
+    .fab-btn{width:48px;height:48px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.3rem;transition:all 0.3s cubic-bezier(0.4,0,0.2,1);background:var(--glass-bg);backdrop-filter:blur(10px);color:var(--md-default-fg-color);border:1px solid var(--glass-border);box-shadow:0 4px 15px rgba(0,0,0,0.2)}
+    .fab-btn:hover{transform:scale(1.15) translateY(-3px);box-shadow:0 8px 25px rgba(0,0,0,0.3);background:var(--md-accent-fg-color);color:white}
+    .premium-panel{position:fixed;top:0;right:-400px;width:380px;height:100vh;background:var(--md-default-bg-color);border-left:1px solid var(--glass-border);z-index:10000;transition:right 0.4s cubic-bezier(0.4,0,0.2,1);overflow-y:auto;box-shadow:-10px 0 40px rgba(0,0,0,0.3)}
+    .premium-panel.open{right:0}
+    .premium-panel-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(5px);z-index:9999;opacity:0;visibility:hidden;transition:all 0.3s}
+    .premium-panel-overlay.open{opacity:1;visibility:visible}
+    .premium-panel-header{padding:1.5rem;border-bottom:1px solid var(--glass-border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--md-default-bg-color);z-index:10}
+    .premium-panel-title{font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:0.5rem}
+    .premium-panel-close{width:36px;height:36px;border-radius:50%;border:none;background:var(--glass-bg);cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;transition:all 0.2s}
+    .premium-panel-close:hover{background:#ff5252;color:white}
+    .premium-panel-content{padding:1.5rem}
+    .premium-panel-section{margin-bottom:2rem}
+    .premium-panel-section h4{font-size:0.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--md-default-fg-color--light);margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--glass-border)}
+    .bookmark-item{display:flex;align-items:center;gap:0.75rem;padding:0.75rem;background:var(--glass-bg);border-radius:10px;margin-bottom:0.5rem;transition:all 0.2s;cursor:pointer;border:1px solid transparent}
+    .bookmark-item:hover{border-color:var(--md-accent-fg-color);transform:translateX(5px)}
+    .notes-textarea{width:100%;min-height:120px;padding:1rem;border:1px solid var(--glass-border);border-radius:10px;background:var(--glass-bg);color:var(--md-default-fg-color);font-family:inherit;font-size:0.9rem;resize:vertical;transition:border-color 0.2s}
+    .notes-textarea:focus{outline:none;border-color:var(--md-accent-fg-color)}
+    .color-picker-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0.5rem}
+    .color-swatch{width:100%;aspect-ratio:1;border-radius:10px;cursor:pointer;border:3px solid transparent;transition:all 0.2s}
+    .color-swatch:hover{transform:scale(1.1)}
+    .color-swatch.active{border-color:var(--md-default-fg-color)}
+    .tts-controls{display:flex;align-items:center;gap:0.75rem;padding:1rem;background:var(--glass-bg);border-radius:12px;flex-wrap:wrap}
+    .tts-btn{width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;font-size:1.2rem;display:flex;align-items:center;justify-content:center;background:var(--md-default-bg-color);transition:all 0.2s}
+    .tts-btn:hover{background:var(--md-accent-fg-color);color:white}
+    .reactions-container{display:flex;flex-wrap:wrap;gap:0.5rem;padding:1rem;background:var(--glass-bg);border-radius:12px;justify-content:center}
+    .reaction-btn{display:flex;align-items:center;gap:0.4rem;padding:0.5rem 1rem;border:1px solid var(--glass-border);border-radius:20px;background:var(--md-default-bg-color);cursor:pointer;font-size:1.1rem;transition:all 0.2s}
+    .reaction-btn:hover{transform:scale(1.1);border-color:var(--md-accent-fg-color)}
+    .reaction-btn.active{background:var(--md-accent-fg-color);border-color:var(--md-accent-fg-color);color:white}
+    .selection-popup{position:absolute;background:var(--md-default-bg-color);border:1px solid var(--glass-border);border-radius:12px;padding:0.5rem;display:flex;gap:0.25rem;box-shadow:0 10px 40px rgba(0,0,0,0.3);z-index:1000;opacity:0;transform:translateY(10px) scale(0.9);transition:all 0.2s;pointer-events:none}
+    .selection-popup.visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+    .selection-popup button{background:transparent;border:none;padding:0.5rem 0.75rem;cursor:pointer;border-radius:8px;color:var(--md-default-fg-color);font-size:0.9rem;transition:all 0.2s}
+    .selection-popup button:hover{background:var(--md-accent-fg-color);color:white}
+    .scroll-indicator{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--md-default-bg-color);border:1px solid var(--glass-border);border-radius:25px;padding:0.6rem 1.2rem;font-size:0.85rem;color:var(--md-default-fg-color--light);box-shadow:0 4px 20px rgba(0,0,0,0.2);opacity:0;transition:all 0.3s;z-index:100;backdrop-filter:blur(10px)}
+    .scroll-indicator.visible{opacity:1}
+    .page-nav-dots{position:fixed;right:20px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:50}
+    .page-nav-dot{width:10px;height:10px;border-radius:50%;background:var(--glass-border);cursor:pointer;transition:all 0.3s;position:relative}
+    .page-nav-dot:hover,.page-nav-dot.active{background:var(--md-accent-fg-color);transform:scale(1.5);box-shadow:0 0 10px var(--md-accent-fg-color)}
+    .page-nav-dot::before{content:attr(data-title);position:absolute;right:25px;top:50%;transform:translateY(-50%);background:var(--md-default-bg-color);border:1px solid var(--glass-border);padding:0.4rem 0.8rem;border-radius:8px;font-size:0.75rem;white-space:nowrap;opacity:0;visibility:hidden;transition:all 0.2s}
+    .page-nav-dot:hover::before{opacity:1;visibility:visible}
+    .completion-tracker{display:flex;align-items:center;gap:0.5rem;padding:0.4rem 0.8rem;background:var(--md-default-bg-color);border:1px solid var(--glass-border);border-radius:20px;font-size:0.8rem}
+    .completion-tracker .progress-ring{width:22px;height:22px}
+    .completion-tracker .progress-ring circle{fill:none;stroke-width:3}
+    .completion-tracker .progress-ring .bg{stroke:var(--glass-border)}
+    .completion-tracker .progress-ring .progress{stroke:var(--md-accent-fg-color);stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dashoffset 0.3s}
+    .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(5px);z-index:10000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:all 0.3s}
+    .modal-overlay.open{opacity:1;visibility:visible}
+    .modal-content{background:var(--md-default-bg-color);border-radius:20px;padding:2rem;max-width:400px;width:90%;transform:scale(0.9) translateY(20px);transition:all 0.3s}
+    .modal-overlay.open .modal-content{transform:scale(1) translateY(0)}
+    .share-buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem}
+    .share-btn{display:flex;flex-direction:column;align-items:center;gap:0.5rem;padding:1rem;border:1px solid var(--glass-border);border-radius:12px;background:transparent;cursor:pointer;transition:all 0.2s;color:var(--md-default-fg-color);text-decoration:none}
+    .share-btn:hover{background:var(--glass-bg);transform:translateY(-3px);border-color:var(--md-accent-fg-color)}
+    body.reading-mode .md-sidebar,body.reading-mode .md-header,body.reading-mode .md-tabs,body.reading-mode .fab-container,body.reading-mode .page-nav-dots{display:none!important}
+    body.reading-mode .md-content{max-width:750px;margin:2rem auto;padding:0 2rem}
+    body.reading-mode .reading-mode-bar{display:flex!important}
+    .reading-mode-bar{display:none;position:fixed;bottom:0;left:0;right:0;padding:1rem 2rem;background:var(--md-default-bg-color);border-top:1px solid var(--glass-border);justify-content:center;gap:1rem;z-index:10000}
+    body.dyslexia-mode .md-typeset{font-family:'Comic Sans MS',cursive!important;letter-spacing:0.05em!important;word-spacing:0.15em!important;line-height:1.8!important}
+    body.high-contrast{--md-default-bg-color:#000!important;--md-default-fg-color:#fff!important;--md-accent-fg-color:#0ff!important}
+    .quick-actions-menu{position:absolute;bottom:100%;right:0;background:var(--md-default-bg-color);border:1px solid var(--glass-border);border-radius:12px;padding:0.5rem;margin-bottom:0.75rem;box-shadow:0 10px 40px rgba(0,0,0,0.3);opacity:0;visibility:hidden;transform:translateY(10px) scale(0.9);transition:all 0.2s;min-width:180px}
+    .quick-actions:hover .quick-actions-menu{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+    .quick-actions-menu button,.quick-actions-menu a{display:flex;align-items:center;gap:0.6rem;width:100%;padding:0.6rem 0.9rem;background:transparent;border:none;color:var(--md-default-fg-color);font-size:0.85rem;text-decoration:none;border-radius:8px;cursor:pointer;transition:all 0.2s}
+    .quick-actions-menu button:hover,.quick-actions-menu a:hover{background:var(--glass-bg);color:var(--md-accent-fg-color)}
+    @media(max-width:1200px){.page-nav-dots{display:none}}
+    @media(max-width:600px){.premium-panel{width:100%}}
   </style>
 {% endblock %}
 
 {# Announcement Banner #}
 {% block announce %}
-  🚀 <strong>Learning in Public</strong> — Building knowledge one note at a time! 
-  <a href="{{ 'self/roadmap/python-roadmap/README.md' | url }}">
-    Check out the Python Roadmap →
-  </a>
+  <span class="gradient-text" style="font-weight:700;">🚀 Learning in Public</span> — Building knowledge one note at a time! 
+  <a href="{{ 'self/roadmap/python-roadmap/README.md' | url }}">Python Roadmap →</a>
 {% endblock %}
 
-{# Content with Source Badge and Reading Time #}
+{# Main Content #}
 {% block content %}
-  {# Reading Progress Bar Element #}
+  {# Background Effects #}
+  <div class="blob-container">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+  <canvas id="particles-canvas"></canvas>
+  <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99999;"></canvas>
+  
+  {# Theme Transition Overlay #}
+  <div class="theme-transition-overlay" id="theme-transition"></div>
+  
+  {# Cursor Trail Elements #}
+  <div class="cursor-trail" id="cursor-trail-1"></div>
+  <div class="cursor-trail" id="cursor-trail-2"></div>
+  <div class="cursor-trail" id="cursor-trail-3"></div>
+  
+  {# Reading Progress Bar #}
   <div class="reading-progress" id="reading-progress"></div>
   
-  {# Focus Mode Overlay #}
-  <div class="focus-overlay" onclick="toggleReadingMode()"></div>
+  {# Line Focus Overlay #}
+  <div class="line-focus-overlay" id="line-focus-overlay">
+    <div class="line-focus-top"></div>
+    <div class="line-focus-bottom"></div>
+  </div>
   
-  {# Selection Popup for text actions #}
+  {# Command Palette #}
+  <div class="command-palette-overlay" id="command-palette-overlay" onclick="closeCommandPalette(event)">
+    <div class="command-palette" onclick="event.stopPropagation()">
+      <input type="text" class="command-palette-input" id="command-input" placeholder="Type a command or search..." autocomplete="off">
+      <div class="command-palette-results" id="command-results"></div>
+      <div class="command-palette-footer">
+        <span>↑↓ Navigate · Enter Select · Esc Close</span>
+        <span>⌘K to open</span>
+      </div>
+    </div>
+  </div>
+  
+  {# Selection Popup #}
   <div class="selection-popup" id="selection-popup">
-    <button onclick="copySelection()" title="Copy">📋 Copy</button>
-    <button onclick="searchSelection()" title="Search">🔍 Search</button>
-    <button onclick="highlightSelection()" title="Highlight">🖍️ Mark</button>
+    <button onclick="copySelection()">📋</button>
+    <button onclick="searchSelection()">🔍</button>
+    <button onclick="highlightSelection()">🖍️</button>
+    <button onclick="speakSelection()">🔊</button>
+  </div>
+  
+  {# Share Modal #}
+  <div class="modal-overlay" id="share-modal" onclick="closeShareModal(event)">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <h3 style="font-size:1.2rem;font-weight:700;margin-bottom:1.5rem;text-align:center;">📤 Share this page</h3>
+      <div class="share-buttons">
+        <a class="share-btn" id="share-twitter" target="_blank"><span style="font-size:1.5rem;">🐦</span><span style="font-size:0.75rem;">Twitter</span></a>
+        <a class="share-btn" id="share-linkedin" target="_blank"><span style="font-size:1.5rem;">💼</span><span style="font-size:0.75rem;">LinkedIn</span></a>
+        <button class="share-btn" onclick="copyPageLink()"><span style="font-size:1.5rem;">🔗</span><span style="font-size:0.75rem;">Copy</span></button>
+        <button class="share-btn" onclick="copyAsMarkdown()"><span style="font-size:1.5rem;">📝</span><span style="font-size:0.75rem;">Markdown</span></button>
+      </div>
+    </div>
+  </div>
+  
+  {# Achievement Popup #}
+  <div class="achievement-popup" id="achievement-popup">
+    <div class="achievement-icon" id="achievement-icon">🏆</div>
+    <div class="achievement-content">
+      <h4 id="achievement-title">Achievement Unlocked!</h4>
+      <p id="achievement-desc">You did something awesome!</p>
+    </div>
+  </div>
+  
+  {# Milestone Celebration #}
+  <div class="milestone-overlay" id="milestone-overlay" onclick="closeMilestone()">
+    <div class="milestone-content">
+      <div class="milestone-emoji" id="milestone-emoji">🎉</div>
+      <div class="milestone-text" id="milestone-text">Amazing!</div>
+      <div class="milestone-subtext" id="milestone-subtext">You've reached a milestone!</div>
+    </div>
+  </div>
+  
+  {# Resume Reading Banner #}
+  <div class="resume-banner" id="resume-banner">
+    <div style="font-size:1.5rem;">📖</div>
+    <div class="resume-banner-content">
+      <div class="resume-banner-title">Continue Reading</div>
+      <div class="resume-banner-subtitle" id="resume-page-title">Page title here</div>
+    </div>
+    <button class="resume-banner-btn" id="resume-btn">Resume</button>
+    <button class="resume-banner-close" onclick="dismissResume()">✕</button>
+  </div>
+  
+  {# Pomodoro Timer #}
+  <div class="pomodoro-widget" id="pomodoro-widget">
+    <div class="pomodoro-label" id="pomodoro-label">Focus Time</div>
+    <div class="pomodoro-time" id="pomodoro-time">25:00</div>
+    <div class="pomodoro-controls">
+      <button class="pomodoro-btn primary" id="pomodoro-start" onclick="togglePomodoro()">▶️ Start</button>
+      <button class="pomodoro-btn" onclick="resetPomodoro()">🔄</button>
+      <button class="pomodoro-btn" onclick="closePomodoro()">✕</button>
+    </div>
   </div>
 
   {% if page.file and page.file.src_path %}
     {% set path = page.file.src_path %}
     
-    {# Source Badge and Page Meta Container #}
+    {# Page Header Meta #}
     <div class="page-header-meta">
-      {# Source Badge #}
       {% if path.startswith('notion/') %}
-        <div class="source-badge source-notion">
-          <span>📝</span> Imported from <strong>Notion</strong>
-        </div>
+        <div class="source-badge source-notion"><span>📝</span> <strong>Notion</strong></div>
       {% elif path.startswith('self/') %}
-        <div class="source-badge source-self">
-          <span>✍️</span> Written in <strong>GitHub</strong>
-        </div>
+        <div class="source-badge source-self"><span>✍️</span> <strong>GitHub</strong></div>
       {% endif %}
       
-      {# Reading Time Estimate #}
       {% if page.content %}
         {% set words = page.content | striptags | wordcount %}
         {% set reading_time = (words / 200) | round(0, 'ceil') | int %}
-        {% if reading_time > 0 %}
-          <span class="reading-time">{{ reading_time }} min read</span>
-        {% endif %}
+        {% if reading_time > 0 %}<span class="reading-time">{{ reading_time }} min</span>{% endif %}
       {% endif %}
       
-      {# Copy Page Link #}
-      <button class="copy-link-btn" onclick="copyPageLink()" title="Copy link to this page">
-        🔗 Copy Link
-      </button>
+      <button class="meta-btn" onclick="toggleBookmark()" id="bookmark-btn" title="Bookmark (B)"><span id="bookmark-icon">🔖</span> Save</button>
+      <button class="meta-btn" onclick="addToReadingList()" title="Add to Reading List">📚 Queue</button>
+      <button class="meta-btn" onclick="openPremiumPanel()" title="Tools (P)">⚡ Tools</button>
+      <button class="meta-btn" onclick="openShareModal()" title="Share">📤 Share</button>
       
-      {# Reading Progress Circle #}
-      <div class="completion-tracker" id="completion-tracker">
-        <svg class="progress-ring" viewBox="0 0 20 20">
-          <circle class="bg" cx="10" cy="10" r="8"/>
-          <circle class="progress" cx="10" cy="10" r="8" 
-                  stroke-dasharray="50.27" stroke-dashoffset="50.27"/>
+      <div class="completion-tracker">
+        <svg class="progress-ring" viewBox="0 0 22 22">
+          <circle class="bg" cx="11" cy="11" r="9"/>
+          <circle class="progress" cx="11" cy="11" r="9" stroke-dasharray="56.55" stroke-dashoffset="56.55"/>
         </svg>
         <span id="completion-percent">0%</span>
       </div>
+    </div>
+    
+    {# Reactions #}
+    <div class="reactions-container" id="reactions-container">
+      <button class="reaction-btn" data-reaction="like" onclick="toggleReaction('like')">👍 <span class="reaction-count" id="count-like">0</span></button>
+      <button class="reaction-btn" data-reaction="love" onclick="toggleReaction('love')">❤️ <span class="reaction-count" id="count-love">0</span></button>
+      <button class="reaction-btn" data-reaction="fire" onclick="toggleReaction('fire')">🔥 <span class="reaction-count" id="count-fire">0</span></button>
+      <button class="reaction-btn" data-reaction="think" onclick="toggleReaction('think')">🤔 <span class="reaction-count" id="count-think">0</span></button>
+      <button class="reaction-btn" data-reaction="clap" onclick="toggleReaction('clap')">👏 <span class="reaction-count" id="count-clap">0</span></button>
     </div>
   {% endif %}
 
   {{ super() }}
   
+  {# Premium Panel Overlay #}
+  <div class="premium-panel-overlay" id="premium-overlay" onclick="closePremiumPanel()"></div>
+  
+  {# Premium Sidebar Panel #}
+  <div class="premium-panel" id="premium-panel">
+    <div class="premium-panel-header">
+      <span class="premium-panel-title">⚡ Premium Tools</span>
+      <button class="premium-panel-close" onclick="closePremiumPanel()">✕</button>
+    </div>
+    <div class="premium-panel-content">
+      
+      {# Gamification Stats #}
+      <div class="premium-panel-section">
+        <h4>🏆 Your Progress</h4>
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem;">
+          <div class="streak-counter"><span>🔥</span> <span id="streak-count">0</span> day streak</div>
+          <div style="font-size:0.9rem;"><span id="total-xp">0</span> XP</div>
+        </div>
+        <div class="xp-bar"><div class="xp-fill" id="xp-fill" style="width:0%"></div></div>
+        <div class="xp-label"><span>Level <span id="current-level">1</span></span><span><span id="xp-to-next">100</span> XP to next level</span></div>
+      </div>
+      
+      {# Achievements #}
+      <div class="premium-panel-section">
+        <h4>🎖️ Badges</h4>
+        <div class="badges-grid" id="badges-grid"></div>
+      </div>
+      
+      {# Pomodoro #}
+      <div class="premium-panel-section">
+        <h4>⏱️ Pomodoro Timer</h4>
+        <button class="meta-btn" onclick="showPomodoro()" style="width:100%;justify-content:center;">Start Focus Session</button>
+      </div>
+      
+      {# Text-to-Speech #}
+      <div class="premium-panel-section">
+        <h4>🔊 Text-to-Speech</h4>
+        <div class="tts-controls">
+          <button class="tts-btn" id="tts-play" onclick="toggleTTS()">▶️</button>
+          <button class="tts-btn" onclick="stopTTS()">⏹️</button>
+          <div style="display:flex;align-items:center;gap:0.5rem;font-size:0.85rem;">
+            <span>Speed:</span>
+            <input type="range" id="tts-speed" min="0.5" max="2" step="0.1" value="1" style="width:80px;accent-color:var(--md-accent-fg-color);">
+            <span id="tts-speed-value">1x</span>
+          </div>
+        </div>
+      </div>
+      
+      {# Reading List #}
+      <div class="premium-panel-section">
+        <h4>📚 Reading List</h4>
+        <div id="reading-list"></div>
+      </div>
+      
+      {# Bookmarks #}
+      <div class="premium-panel-section">
+        <h4>🔖 Bookmarks</h4>
+        <div id="bookmarks-list"></div>
+      </div>
+      
+      {# Page Notes #}
+      <div class="premium-panel-section">
+        <h4>📝 Notes</h4>
+        <textarea class="notes-textarea" id="page-notes" placeholder="Your notes for this page..."></textarea>
+        <div style="font-size:0.75rem;color:var(--md-default-fg-color--light);margin-top:0.5rem;" id="notes-status">💾 Auto-saved</div>
+      </div>
+      
+      {# Theme Color #}
+      <div class="premium-panel-section">
+        <h4>🎨 Accent Color</h4>
+        <div class="color-picker-grid">
+          <button class="color-swatch" style="background:#2dd4bf" onclick="setAccentColor('#2dd4bf')"></button>
+          <button class="color-swatch" style="background:#3b82f6" onclick="setAccentColor('#3b82f6')"></button>
+          <button class="color-swatch" style="background:#8b5cf6" onclick="setAccentColor('#8b5cf6')"></button>
+          <button class="color-swatch" style="background:#ec4899" onclick="setAccentColor('#ec4899')"></button>
+          <button class="color-swatch" style="background:#f97316" onclick="setAccentColor('#f97316')"></button>
+          <button class="color-swatch" style="background:#22c55e" onclick="setAccentColor('#22c55e')"></button>
+          <button class="color-swatch" style="background:#eab308" onclick="setAccentColor('#eab308')"></button>
+          <button class="color-swatch" style="background:#ef4444" onclick="setAccentColor('#ef4444')"></button>
+          <button class="color-swatch" style="background:#06b6d4" onclick="setAccentColor('#06b6d4')"></button>
+          <button class="color-swatch" style="background:#6366f1" onclick="setAccentColor('#6366f1')"></button>
+          <button class="color-swatch" style="background:#84cc16" onclick="setAccentColor('#84cc16')"></button>
+          <button class="color-swatch" style="background:#a855f7" onclick="setAccentColor('#a855f7')"></button>
+        </div>
+      </div>
+      
+      {# Visual Effects #}
+      <div class="premium-panel-section">
+        <h4>✨ Visual Effects</h4>
+        <button class="meta-btn" onclick="toggleParticles()" style="width:100%;justify-content:center;margin-bottom:0.5rem;">🌊 Particles</button>
+        <button class="meta-btn" onclick="toggleCursorTrail()" style="width:100%;justify-content:center;margin-bottom:0.5rem;">✨ Cursor Trail</button>
+        <button class="meta-btn" onclick="toggleBlobs()" style="width:100%;justify-content:center;">🎭 Morphing Blobs</button>
+      </div>
+      
+      {# Accessibility #}
+      <div class="premium-panel-section">
+        <h4>♿ Accessibility</h4>
+        <button class="meta-btn" onclick="toggleDyslexiaMode()" style="width:100%;justify-content:center;margin-bottom:0.5rem;">🔤 Dyslexia Font</button>
+        <button class="meta-btn" onclick="toggleLineFocus()" style="width:100%;justify-content:center;margin-bottom:0.5rem;">📍 Line Focus</button>
+        <button class="meta-btn" onclick="toggleHighContrast()" style="width:100%;justify-content:center;">🌓 High Contrast</button>
+      </div>
+      
+      {# Font Size #}
+      <div class="premium-panel-section">
+        <h4>🔤 Text Size</h4>
+        <div style="display:flex;gap:0.5rem;">
+          <button class="meta-btn" onclick="changeFontSize(-10)" style="flex:1;justify-content:center;">A-</button>
+          <button class="meta-btn" onclick="changeFontSize(0)" style="flex:1;justify-content:center;">Reset</button>
+          <button class="meta-btn" onclick="changeFontSize(10)" style="flex:1;justify-content:center;">A+</button>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+  
   {# Floating Action Buttons #}
   <div class="fab-container">
-    <button class="fab-btn" onclick="toggleReadingMode()" title="Reading Mode (Press R)">
-      📖
-    </button>
-    <button class="fab-btn" onclick="scrollToTop()" title="Scroll to Top">
-      ⬆️
-    </button>
-    <button class="fab-btn" onclick="printPage()" title="Print Page">
-      🖨️
-    </button>
+    <button class="fab-btn" onclick="openCommandPalette()" title="Command Palette (⌘K)">🔍</button>
+    <button class="fab-btn" onclick="toggleReadingMode()" title="Reading Mode (R)">📖</button>
+    <button class="fab-btn" onclick="scrollToTop()" title="Top">⬆️</button>
+    <button class="fab-btn" onclick="openPremiumPanel()" title="Tools (P)">⚡</button>
     <div class="quick-actions">
-      <button class="fab-btn" title="More Actions">
-        ⚡
-      </button>
+      <button class="fab-btn" title="More">⋯</button>
       <div class="quick-actions-menu">
-        <button onclick="increaseFontSize()">🔤+ Larger Text</button>
-        <button onclick="decreaseFontSize()">🔤- Smaller Text</button>
-        <button onclick="resetFontSize()">↩️ Reset Text</button>
-        <hr style="margin: 0.5rem 0; border-color: var(--mz-border-color, rgba(255,255,255,0.1));">
-        <button onclick="toggleHighContrast()">🌓 High Contrast</button>
-        <a href="{{ config.repo_url }}/edit/main/docs/{{ page.file.src_path }}" target="_blank">✏️ Edit on GitHub</a>
+        <button onclick="showPomodoro()">⏱️ Pomodoro</button>
+        <button onclick="printPage()">🖨️ Print</button>
+        <button onclick="openShareModal()">📤 Share</button>
+        <a href="{{ config.repo_url }}/edit/main/docs/{{ page.file.src_path }}" target="_blank">✏️ Edit</a>
+        <div style="height:1px;background:var(--glass-border);margin:0.5rem 0;"></div>
+        <button onclick="toggleTTS()">🔊 Read Aloud</button>
+        <button onclick="citePage()">📎 Cite</button>
       </div>
     </div>
   </div>
   
-  {# Scroll Position Indicator #}
-  <div class="scroll-indicator" id="scroll-indicator">
-    Section: <span id="current-section">Introduction</span>
+  {# Reading Mode Bar #}
+  <div class="reading-mode-bar">
+    <button class="meta-btn" onclick="toggleReadingMode()">✕ Exit</button>
+    <button class="meta-btn" onclick="changeFontSize(-10)">A-</button>
+    <button class="meta-btn" onclick="changeFontSize(10)">A+</button>
+    <button class="meta-btn" onclick="toggleTTS()">🔊</button>
   </div>
+  
+  {# Scroll Indicator #}
+  <div class="scroll-indicator" id="scroll-indicator">📍 <span id="current-section">Introduction</span></div>
 {% endblock %}
 
-{# Enhanced Footer #}
-{% block footer %}
-  {{ super() }}
-{% endblock %}
-
-{# JavaScript for All Interactive Features #}
 {% block scripts %}
   {{ super() }}
   <script>
-    // ═══════════════════════════════════════════════════════════════════════
-    // READING PROGRESS & COMPLETION TRACKER
-    // ═══════════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════════════════════
+// MUZOPS ULTRA PREMIUM UI v2.0
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const S = 'muzops_';
+let fontSize = parseInt(localStorage.getItem(S+'fontSize')) || 100;
+let isSpeaking = false;
+let pomodoroInterval = null;
+let pomodoroTime = 25 * 60;
+let selectedCommandIndex = 0;
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// INITIALIZATION
+// ═══════════════════════════════════════════════════════════════════════════════
+
+document.addEventListener('DOMContentLoaded', () => {
+  initProgress();
+  initKeyboard();
+  initNavDots();
+  initSelection();
+  initScrollAnimations();
+  initBookmarks();
+  initNotes();
+  initReactions();
+  initAccentColor();
+  initGamification();
+  initResume();
+  initReadingList();
+  initParticles();
+  initDeepLinks();
+  restorePrefs();
+  trackReading();
+  showWelcome();
+  initTiltCards();
+  initCommandPalette();
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PROGRESS & MILESTONES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+let milestones = { 25: false, 50: false, 75: false, 100: false };
+
+function initProgress() {
+  const bar = document.getElementById('reading-progress');
+  const circle = document.querySelector('.progress-ring .progress');
+  const pct = document.getElementById('completion-percent');
+  
+  function update() {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    const progress = Math.min((scrollTop / docHeight) * 100, 100) || 0;
     
-    document.addEventListener('DOMContentLoaded', function() {
-      const progressBar = document.getElementById('reading-progress');
-      const completionTracker = document.getElementById('completion-tracker');
-      const completionPercent = document.getElementById('completion-percent');
-      const progressCircle = document.querySelector('.progress-ring .progress');
-      
-      function updateProgress() {
-        const scrollTop = window.scrollY;
-        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-        const progress = Math.min((scrollTop / docHeight) * 100, 100);
-        
-        // Update progress bar
-        if (progressBar) {
-          progressBar.style.width = progress + '%';
+    if (bar) bar.style.width = progress + '%';
+    if (circle && pct) {
+      circle.style.strokeDashoffset = 56.55 - (progress / 100) * 56.55;
+      pct.textContent = Math.round(progress) + '%';
+    }
+    
+    // Milestones
+    [25, 50, 75, 100].forEach(m => {
+      if (progress >= m && !milestones[m]) {
+        milestones[m] = true;
+        if (m === 100) {
+          showMilestone('🎉', 'Page Complete!', 'You finished reading this page!');
+          addXP(50);
+          checkAchievement('completionist');
+        } else if (m === 50) {
+          showMilestone('🔥', 'Halfway There!', '50% completed!');
+          addXP(10);
         }
-        
-        // Update completion circle
-        if (progressCircle && completionPercent) {
-          const circumference = 50.27; // 2 * PI * 8
-          const offset = circumference - (progress / 100) * circumference;
-          progressCircle.style.strokeDashoffset = offset;
-          completionPercent.textContent = Math.round(progress) + '%';
-        }
-      }
-      
-      window.addEventListener('scroll', updateProgress);
-      updateProgress();
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // KEYBOARD SHORTCUTS
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      document.addEventListener('keydown', function(e) {
-        // Ignore if typing in input
-        if (document.activeElement.tagName === 'INPUT' || 
-            document.activeElement.tagName === 'TEXTAREA') return;
-        
-        switch(e.key.toLowerCase()) {
-          case '/':
-            e.preventDefault();
-            document.querySelector('.md-search__input')?.focus();
-            break;
-          case 'h':
-            if (!e.ctrlKey && !e.metaKey) {
-              window.location.href = '{{ config.site_url }}';
-            }
-            break;
-          case 't':
-            document.querySelector('[data-md-component="palette"] button')?.click();
-            break;
-          case 'r':
-            toggleReadingMode();
-            break;
-          case 'escape':
-            if (document.body.classList.contains('reading-mode')) {
-              toggleReadingMode();
-            }
-            break;
-          case 'arrowleft':
-            if (e.altKey) {
-              document.querySelector('.md-footer__link--prev')?.click();
-            }
-            break;
-          case 'arrowright':
-            if (e.altKey) {
-              document.querySelector('.md-footer__link--next')?.click();
-            }
-            break;
-        }
-      });
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // KEYBOARD SHORTCUT HINT (First Visit)
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      if (!localStorage.getItem('shortcuts-seen-v2')) {
-        const hint = document.createElement('div');
-        hint.className = 'shortcuts-hint visible';
-        hint.innerHTML = `
-          <strong>⌨️ Keyboard Shortcuts</strong><br>
-          <kbd>/</kbd> Search &nbsp;
-          <kbd>h</kbd> Home &nbsp;
-          <kbd>t</kbd> Theme<br>
-          <kbd>r</kbd> Reading Mode &nbsp;
-          <kbd>Alt+←/→</kbd> Navigate
-        `;
-        document.body.appendChild(hint);
-        
-        setTimeout(() => {
-          hint.classList.remove('visible');
-          setTimeout(() => hint.remove(), 300);
-        }, 6000);
-        
-        localStorage.setItem('shortcuts-seen-v2', 'true');
-      }
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // SECTION TRACKING
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      const headings = document.querySelectorAll('.md-content h2, .md-content h3');
-      const scrollIndicator = document.getElementById('scroll-indicator');
-      const currentSection = document.getElementById('current-section');
-      let scrollTimeout;
-      
-      function updateCurrentSection() {
-        let current = '';
-        headings.forEach(heading => {
-          const rect = heading.getBoundingClientRect();
-          if (rect.top < 150) {
-            current = heading.textContent.replace(/¶$/, '').trim();
-          }
-        });
-        
-        if (current && currentSection) {
-          currentSection.textContent = current;
-          scrollIndicator?.classList.add('visible');
-          
-          clearTimeout(scrollTimeout);
-          scrollTimeout = setTimeout(() => {
-            scrollIndicator?.classList.remove('visible');
-          }, 2000);
-        }
-      }
-      
-      window.addEventListener('scroll', updateCurrentSection);
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // PAGE NAVIGATION DOTS
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      if (headings.length > 2) {
-        const dotsContainer = document.createElement('div');
-        dotsContainer.className = 'page-nav-dots';
-        
-        headings.forEach((heading, i) => {
-          if (heading.tagName === 'H2') {
-            const dot = document.createElement('div');
-            dot.className = 'page-nav-dot';
-            dot.setAttribute('data-title', heading.textContent.replace(/¶$/, '').trim().substring(0, 30));
-            dot.onclick = () => heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            dotsContainer.appendChild(dot);
-          }
-        });
-        
-        if (dotsContainer.children.length > 1) {
-          document.body.appendChild(dotsContainer);
-          
-          // Update active dot on scroll
-          window.addEventListener('scroll', () => {
-            const dots = dotsContainer.querySelectorAll('.page-nav-dot');
-            let activeIndex = 0;
-            
-            document.querySelectorAll('.md-content h2').forEach((h, i) => {
-              if (h.getBoundingClientRect().top < 200) activeIndex = i;
-            });
-            
-            dots.forEach((dot, i) => {
-              dot.classList.toggle('active', i === activeIndex);
-            });
-          });
-        }
-      }
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // TEXT SELECTION POPUP
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      const selectionPopup = document.getElementById('selection-popup');
-      
-      document.addEventListener('mouseup', function(e) {
-        const selection = window.getSelection();
-        const text = selection.toString().trim();
-        
-        if (text.length > 0 && selectionPopup) {
-          const range = selection.getRangeAt(0);
-          const rect = range.getBoundingClientRect();
-          
-          selectionPopup.style.left = (rect.left + rect.width / 2 - 75) + 'px';
-          selectionPopup.style.top = (rect.top + window.scrollY - 50) + 'px';
-          selectionPopup.classList.add('visible');
-        } else if (selectionPopup) {
-          selectionPopup.classList.remove('visible');
-        }
-      });
-      
-      document.addEventListener('mousedown', function(e) {
-        if (!selectionPopup?.contains(e.target)) {
-          selectionPopup?.classList.remove('visible');
-        }
-      });
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // COPY BUTTON FEEDBACK
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      document.querySelectorAll('.md-clipboard').forEach(btn => {
-        btn.addEventListener('click', function() {
-          const original = this.innerHTML;
-          this.innerHTML = '✓';
-          this.style.color = '#00c853';
-          setTimeout(() => {
-            this.innerHTML = original;
-            this.style.color = '';
-          }, 2000);
-        });
-      });
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // SMOOTH SCROLL FOR ANCHORS
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-          const target = document.querySelector(this.getAttribute('href'));
-          if (target) {
-            e.preventDefault();
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            history.pushState(null, null, this.getAttribute('href'));
-          }
-        });
-      });
-      
-      // ═══════════════════════════════════════════════════════════════════════
-      // IMAGE ZOOM ON CLICK
-      // ═══════════════════════════════════════════════════════════════════════
-      
-      document.querySelectorAll('.md-content img').forEach(img => {
-        img.style.cursor = 'zoom-in';
-        img.addEventListener('click', function() {
-          if (typeof GLightbox !== 'undefined') return; // Let glightbox handle it
-          
-          const overlay = document.createElement('div');
-          overlay.style.cssText = `
-            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.9); z-index: 10000;
-            display: flex; align-items: center; justify-content: center;
-            cursor: zoom-out;
-          `;
-          
-          const bigImg = document.createElement('img');
-          bigImg.src = this.src;
-          bigImg.style.cssText = 'max-width: 90%; max-height: 90%; border-radius: 8px;';
-          
-          overlay.appendChild(bigImg);
-          overlay.onclick = () => overlay.remove();
-          document.body.appendChild(overlay);
-        });
-      });
-    });
-    
-    // ═══════════════════════════════════════════════════════════════════════
-    // GLOBAL FUNCTIONS
-    // ═══════════════════════════════════════════════════════════════════════
-    
-    function toggleReadingMode() {
-      document.body.classList.toggle('reading-mode');
-      const btn = document.querySelector('.fab-btn');
-      if (btn) btn.classList.toggle('active', document.body.classList.contains('reading-mode'));
-    }
-    
-    function scrollToTop() {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-    
-    function printPage() {
-      window.print();
-    }
-    
-    function copyPageLink() {
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        const btn = document.querySelector('.copy-link-btn');
-        if (btn) {
-          const original = btn.innerHTML;
-          btn.innerHTML = '✓ Copied!';
-          btn.style.background = 'var(--md-accent-fg-color)';
-          btn.style.color = 'white';
-          setTimeout(() => {
-            btn.innerHTML = original;
-            btn.style.background = '';
-            btn.style.color = '';
-          }, 2000);
-        }
-      });
-    }
-    
-    function copySelection() {
-      const text = window.getSelection().toString();
-      navigator.clipboard.writeText(text);
-      document.getElementById('selection-popup')?.classList.remove('visible');
-    }
-    
-    function searchSelection() {
-      const text = window.getSelection().toString();
-      document.querySelector('.md-search__input').value = text;
-      document.querySelector('.md-search__input').focus();
-      document.getElementById('selection-popup')?.classList.remove('visible');
-    }
-    
-    function highlightSelection() {
-      const selection = window.getSelection();
-      if (selection.rangeCount > 0) {
-        const range = selection.getRangeAt(0);
-        const mark = document.createElement('mark');
-        mark.style.cssText = 'background: rgba(255, 213, 79, 0.4); padding: 0 2px; border-radius: 2px;';
-        range.surroundContents(mark);
-      }
-      document.getElementById('selection-popup')?.classList.remove('visible');
-    }
-    
-    // Font Size Controls
-    let currentFontSize = 100;
-    
-    function increaseFontSize() {
-      currentFontSize = Math.min(currentFontSize + 10, 150);
-      document.querySelector('.md-content').style.fontSize = currentFontSize + '%';
-      localStorage.setItem('fontSize', currentFontSize);
-    }
-    
-    function decreaseFontSize() {
-      currentFontSize = Math.max(currentFontSize - 10, 70);
-      document.querySelector('.md-content').style.fontSize = currentFontSize + '%';
-      localStorage.setItem('fontSize', currentFontSize);
-    }
-    
-    function resetFontSize() {
-      currentFontSize = 100;
-      document.querySelector('.md-content').style.fontSize = '';
-      localStorage.removeItem('fontSize');
-    }
-    
-    function toggleHighContrast() {
-      document.body.classList.toggle('high-contrast');
-      localStorage.setItem('highContrast', document.body.classList.contains('high-contrast'));
-    }
-    
-    // Restore saved preferences
-    document.addEventListener('DOMContentLoaded', function() {
-      const savedFontSize = localStorage.getItem('fontSize');
-      if (savedFontSize) {
-        currentFontSize = parseInt(savedFontSize);
-        document.querySelector('.md-content').style.fontSize = currentFontSize + '%';
-      }
-      
-      if (localStorage.getItem('highContrast') === 'true') {
-        document.body.classList.add('high-contrast');
+        launchConfetti();
       }
     });
+    
+    updateSection();
+    saveReadingProgress();
+  }
+  
+  window.addEventListener('scroll', update);
+  update();
+}
+
+function showMilestone(emoji, text, subtext) {
+  const o = document.getElementById('milestone-overlay');
+  document.getElementById('milestone-emoji').textContent = emoji;
+  document.getElementById('milestone-text').textContent = text;
+  document.getElementById('milestone-subtext').textContent = subtext;
+  o?.classList.add('show');
+  setTimeout(() => o?.classList.remove('show'), 3000);
+}
+
+function closeMilestone() {
+  document.getElementById('milestone-overlay')?.classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SECTION TRACKING
+// ═══════════════════════════════════════════════════════════════════════════════
+
+let scrollTimeout;
+function updateSection() {
+  const headings = document.querySelectorAll('.md-content h2, .md-content h3');
+  const indicator = document.getElementById('scroll-indicator');
+  const section = document.getElementById('current-section');
+  let current = '';
+  headings.forEach(h => { if (h.getBoundingClientRect().top < 150) current = h.textContent.replace(/¶$/, '').trim(); });
+  if (current && section) {
+    section.textContent = current.substring(0, 35) + (current.length > 35 ? '...' : '');
+    indicator?.classList.add('visible');
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => indicator?.classList.remove('visible'), 2000);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// NAVIGATION DOTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initNavDots() {
+  const headings = document.querySelectorAll('.md-content h2');
+  if (headings.length < 2) return;
+  const c = document.createElement('div');
+  c.className = 'page-nav-dots';
+  headings.forEach(h => {
+    const d = document.createElement('div');
+    d.className = 'page-nav-dot';
+    d.setAttribute('data-title', h.textContent.replace(/¶$/, '').trim().substring(0, 20));
+    d.onclick = () => h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    c.appendChild(d);
+  });
+  document.body.appendChild(c);
+  window.addEventListener('scroll', () => {
+    const dots = c.querySelectorAll('.page-nav-dot');
+    let active = 0;
+    headings.forEach((h, i) => { if (h.getBoundingClientRect().top < 200) active = i; });
+    dots.forEach((d, i) => d.classList.toggle('active', i === active));
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// COMMAND PALETTE
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const commands = [
+  { icon: '🏠', title: 'Go Home', subtitle: 'Navigate to homepage', action: () => location.href = '{{ config.site_url }}', keys: ['H'] },
+  { icon: '🔍', title: 'Search', subtitle: 'Search documentation', action: () => { closeCommandPalette(); document.querySelector('.md-search__input')?.focus(); }, keys: ['/'] },
+  { icon: '📖', title: 'Reading Mode', subtitle: 'Distraction-free reading', action: () => { closeCommandPalette(); toggleReadingMode(); }, keys: ['R'] },
+  { icon: '🔖', title: 'Bookmark Page', subtitle: 'Save this page', action: () => { closeCommandPalette(); toggleBookmark(); }, keys: ['B'] },
+  { icon: '⚡', title: 'Open Tools', subtitle: 'Premium tools panel', action: () => { closeCommandPalette(); openPremiumPanel(); }, keys: ['P'] },
+  { icon: '🎨', title: 'Toggle Theme', subtitle: 'Switch dark/light mode', action: () => { closeCommandPalette(); document.querySelector('[data-md-component="palette"] button')?.click(); }, keys: ['T'] },
+  { icon: '🔊', title: 'Read Aloud', subtitle: 'Text-to-speech', action: () => { closeCommandPalette(); toggleTTS(); }, keys: ['S'] },
+  { icon: '⏱️', title: 'Pomodoro Timer', subtitle: 'Start focus session', action: () => { closeCommandPalette(); showPomodoro(); } },
+  { icon: '📤', title: 'Share Page', subtitle: 'Share this page', action: () => { closeCommandPalette(); openShareModal(); } },
+  { icon: '🖨️', title: 'Print Page', subtitle: 'Print this page', action: () => { closeCommandPalette(); printPage(); } },
+  { icon: '📚', title: 'Reading List', subtitle: 'Add to reading queue', action: () => { closeCommandPalette(); addToReadingList(); } },
+];
+
+function initCommandPalette() {
+  renderCommands(commands);
+  const input = document.getElementById('command-input');
+  input?.addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    const filtered = commands.filter(c => c.title.toLowerCase().includes(q) || c.subtitle.toLowerCase().includes(q));
+    renderCommands(filtered);
+  });
+  input?.addEventListener('keydown', (e) => {
+    const items = document.querySelectorAll('.command-item');
+    if (e.key === 'ArrowDown') { e.preventDefault(); selectedCommandIndex = Math.min(selectedCommandIndex + 1, items.length - 1); updateCommandSelection(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); selectedCommandIndex = Math.max(selectedCommandIndex - 1, 0); updateCommandSelection(); }
+    else if (e.key === 'Enter') { e.preventDefault(); items[selectedCommandIndex]?.click(); }
+  });
+}
+
+function renderCommands(cmds) {
+  const c = document.getElementById('command-results');
+  if (!c) return;
+  c.innerHTML = cmds.map((cmd, i) => `
+    <div class="command-item ${i === 0 ? 'selected' : ''}" onclick="commands.find(c=>c.title==='${cmd.title}').action()">
+      <span class="command-item-icon">${cmd.icon}</span>
+      <div class="command-item-content">
+        <div class="command-item-title">${cmd.title}</div>
+        <div class="command-item-subtitle">${cmd.subtitle}</div>
+      </div>
+      ${cmd.keys ? `<div class="command-item-shortcut">${cmd.keys.map(k => `<kbd>${k}</kbd>`).join('')}</div>` : ''}
+    </div>
+  `).join('');
+  selectedCommandIndex = 0;
+}
+
+function updateCommandSelection() {
+  document.querySelectorAll('.command-item').forEach((item, i) => item.classList.toggle('selected', i === selectedCommandIndex));
+}
+
+function openCommandPalette() {
+  document.getElementById('command-palette-overlay')?.classList.add('open');
+  document.getElementById('command-input')?.focus();
+  document.getElementById('command-input').value = '';
+  renderCommands(commands);
+}
+
+function closeCommandPalette(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById('command-palette-overlay')?.classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initKeyboard() {
+  document.addEventListener('keydown', (e) => {
+    if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openCommandPalette(); return; }
+    if (e.key === 'Escape') { closeCommandPalette(); closePremiumPanel(); closeShareModal(); closeMilestone(); if (document.body.classList.contains('reading-mode')) toggleReadingMode(); return; }
+    switch(e.key.toLowerCase()) {
+      case '/': e.preventDefault(); document.querySelector('.md-search__input')?.focus(); break;
+      case 'h': if (!e.ctrlKey) location.href = '{{ config.site_url }}'; break;
+      case 't': document.querySelector('[data-md-component="palette"] button')?.click(); break;
+      case 'r': toggleReadingMode(); break;
+      case 'b': toggleBookmark(); break;
+      case 'p': openPremiumPanel(); break;
+      case 's': toggleTTS(); break;
+      case 'arrowleft': if (e.altKey) document.querySelector('.md-footer__link--prev')?.click(); break;
+      case 'arrowright': if (e.altKey) document.querySelector('.md-footer__link--next')?.click(); break;
+    }
+  });
+}
+
+function showWelcome() {
+  if (localStorage.getItem(S+'welcomed_v4')) return;
+  showToast('Press ⌘K for Command Palette!');
+  localStorage.setItem(S+'welcomed_v4', 'true');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// GAMIFICATION SYSTEM
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const badges = [
+  { id: 'first_visit', icon: '🌟', name: 'First Steps', desc: 'Visit your first page' },
+  { id: 'bookworm', icon: '📚', name: 'Bookworm', desc: 'Read 5 pages' },
+  { id: 'completionist', icon: '🏆', name: 'Completionist', desc: 'Finish reading a page' },
+  { id: 'streak_3', icon: '🔥', name: 'On Fire', desc: '3 day streak' },
+  { id: 'streak_7', icon: '💪', name: 'Dedicated', desc: '7 day streak' },
+  { id: 'night_owl', icon: '🦉', name: 'Night Owl', desc: 'Read after midnight' },
+  { id: 'early_bird', icon: '🐦', name: 'Early Bird', desc: 'Read before 7 AM' },
+  { id: 'collector', icon: '⭐', name: 'Collector', desc: 'Bookmark 5 pages' },
+];
+
+function initGamification() {
+  checkAchievement('first_visit');
+  updateStreak();
+  updateXP();
+  renderBadges();
+  checkTimeAchievements();
+}
+
+function checkAchievement(id) {
+  const unlocked = JSON.parse(localStorage.getItem(S+'badges') || '[]');
+  if (unlocked.includes(id)) return;
+  const badge = badges.find(b => b.id === id);
+  if (!badge) return;
+  unlocked.push(id);
+  localStorage.setItem(S+'badges', JSON.stringify(unlocked));
+  showAchievement(badge.icon, badge.name, badge.desc);
+  addXP(25);
+  renderBadges();
+}
+
+function showAchievement(icon, title, desc) {
+  document.getElementById('achievement-icon').textContent = icon;
+  document.getElementById('achievement-title').textContent = title;
+  document.getElementById('achievement-desc').textContent = desc;
+  const popup = document.getElementById('achievement-popup');
+  popup?.classList.add('show');
+  launchConfetti();
+  setTimeout(() => popup?.classList.remove('show'), 4000);
+}
+
+function renderBadges() {
+  const unlocked = JSON.parse(localStorage.getItem(S+'badges') || '[]');
+  const c = document.getElementById('badges-grid');
+  if (!c) return;
+  c.innerHTML = badges.map(b => `
+    <div class="badge-item ${unlocked.includes(b.id) ? '' : 'locked'}" title="${b.desc}">
+      <div class="badge-icon">${b.icon}</div>
+      <div class="badge-name">${b.name}</div>
+    </div>
+  `).join('');
+}
+
+function updateStreak() {
+  const today = new Date().toDateString();
+  const lastVisit = localStorage.getItem(S+'lastVisit');
+  let streak = parseInt(localStorage.getItem(S+'streak')) || 0;
+  
+  if (lastVisit !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    if (lastVisit === yesterday) { streak++; } else if (lastVisit) { streak = 1; } else { streak = 1; }
+    localStorage.setItem(S+'streak', streak);
+    localStorage.setItem(S+'lastVisit', today);
+    if (streak >= 3) checkAchievement('streak_3');
+    if (streak >= 7) checkAchievement('streak_7');
+  }
+  
+  document.getElementById('streak-count').textContent = streak;
+}
+
+function addXP(amount) {
+  let xp = parseInt(localStorage.getItem(S+'xp')) || 0;
+  xp += amount;
+  localStorage.setItem(S+'xp', xp);
+  updateXP();
+  showToast(`+${amount} XP!`);
+}
+
+function updateXP() {
+  const xp = parseInt(localStorage.getItem(S+'xp')) || 0;
+  const level = Math.floor(xp / 100) + 1;
+  const xpInLevel = xp % 100;
+  document.getElementById('total-xp').textContent = xp;
+  document.getElementById('current-level').textContent = level;
+  document.getElementById('xp-to-next').textContent = 100 - xpInLevel;
+  document.getElementById('xp-fill').style.width = xpInLevel + '%';
+}
+
+function checkTimeAchievements() {
+  const hour = new Date().getHours();
+  if (hour >= 0 && hour < 5) checkAchievement('night_owl');
+  if (hour >= 5 && hour < 7) checkAchievement('early_bird');
+}
+
+function trackReading() {
+  let pages = JSON.parse(localStorage.getItem(S+'pagesRead') || '[]');
+  const url = location.pathname;
+  if (!pages.includes(url)) {
+    pages.push(url);
+    localStorage.setItem(S+'pagesRead', JSON.stringify(pages));
+    addXP(5);
+    if (pages.length >= 5) checkAchievement('bookworm');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RESUME READING
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initResume() {
+  const last = JSON.parse(localStorage.getItem(S+'lastReading') || 'null');
+  if (last && last.url !== location.pathname && last.progress > 10) {
+    document.getElementById('resume-page-title').textContent = last.title;
+    document.getElementById('resume-btn').onclick = () => location.href = last.url;
+    setTimeout(() => document.getElementById('resume-banner')?.classList.add('show'), 2000);
+  }
+}
+
+function saveReadingProgress() {
+  const progress = Math.round((window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100) || 0;
+  localStorage.setItem(S+'lastReading', JSON.stringify({
+    url: location.pathname,
+    title: document.title.replace(/ - .*$/, ''),
+    progress: progress,
+    timestamp: Date.now()
+  }));
+}
+
+function dismissResume() {
+  document.getElementById('resume-banner')?.classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// READING LIST
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initReadingList() {
+  renderReadingList();
+}
+
+function getReadingList() {
+  return JSON.parse(localStorage.getItem(S+'readingList') || '[]');
+}
+
+function addToReadingList() {
+  const list = getReadingList();
+  const url = location.pathname;
+  if (list.some(i => i.url === url)) { showToast('Already in reading list!'); return; }
+  list.push({ url, title: document.title.replace(/ - .*$/, ''), added: Date.now() });
+  localStorage.setItem(S+'readingList', JSON.stringify(list));
+  renderReadingList();
+  showToast('Added to reading list! 📚');
+}
+
+function removeFromReadingList(url) {
+  const list = getReadingList().filter(i => i.url !== url);
+  localStorage.setItem(S+'readingList', JSON.stringify(list));
+  renderReadingList();
+}
+
+function renderReadingList() {
+  const c = document.getElementById('reading-list');
+  if (!c) return;
+  const list = getReadingList();
+  if (!list.length) { c.innerHTML = '<div style="text-align:center;padding:1rem;color:var(--md-default-fg-color--light);">📚 No pages queued</div>'; return; }
+  c.innerHTML = list.map((item, i) => `
+    <div class="reading-list-item" onclick="location.href='${item.url}'">
+      <span class="reading-list-item-number">${i + 1}</span>
+      <div style="flex:1;min-width:0;"><div style="font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.title}</div></div>
+      <button onclick="event.stopPropagation();removeFromReadingList('${item.url}')" style="background:none;border:none;cursor:pointer;opacity:0.5;">🗑️</button>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POMODORO TIMER
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function showPomodoro() {
+  document.getElementById('pomodoro-widget')?.classList.add('visible');
+  closePremiumPanel();
+}
+
+function closePomodoro() {
+  document.getElementById('pomodoro-widget')?.classList.remove('visible');
+  if (pomodoroInterval) { clearInterval(pomodoroInterval); pomodoroInterval = null; }
+}
+
+function togglePomodoro() {
+  const btn = document.getElementById('pomodoro-start');
+  if (pomodoroInterval) {
+    clearInterval(pomodoroInterval);
+    pomodoroInterval = null;
+    btn.textContent = '▶️ Start';
+  } else {
+    pomodoroInterval = setInterval(() => {
+      pomodoroTime--;
+      updatePomodoroDisplay();
+      if (pomodoroTime <= 0) {
+        clearInterval(pomodoroInterval);
+        pomodoroInterval = null;
+        showToast('🍅 Pomodoro complete! Take a break!');
+        addXP(20);
+        launchConfetti();
+        pomodoroTime = 25 * 60;
+        btn.textContent = '▶️ Start';
+      }
+    }, 1000);
+    btn.textContent = '⏸️ Pause';
+  }
+}
+
+function resetPomodoro() {
+  if (pomodoroInterval) { clearInterval(pomodoroInterval); pomodoroInterval = null; }
+  pomodoroTime = 25 * 60;
+  updatePomodoroDisplay();
+  document.getElementById('pomodoro-start').textContent = '▶️ Start';
+}
+
+function updatePomodoroDisplay() {
+  const m = Math.floor(pomodoroTime / 60);
+  const s = pomodoroTime % 60;
+  document.getElementById('pomodoro-time').textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PARTICLES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+let particlesEnabled = localStorage.getItem(S+'particles') !== 'false';
+let particlesAnim = null;
+
+function initParticles() {
+  if (!particlesEnabled) return;
+  const canvas = document.getElementById('particles-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  
+  const particles = Array.from({ length: 50 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 2 + 1,
+    dx: (Math.random() - 0.5) * 0.5,
+    dy: (Math.random() - 0.5) * 0.5,
+    alpha: Math.random() * 0.5 + 0.2
+  }));
+  
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.x += p.dx;
+      p.y += p.dy;
+      if (p.x < 0 || p.x > canvas.width) p.dx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.dy *= -1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(45, 212, 191, ${p.alpha})`;
+      ctx.fill();
+    });
+    particlesAnim = requestAnimationFrame(animate);
+  }
+  animate();
+  
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+}
+
+function toggleParticles() {
+  particlesEnabled = !particlesEnabled;
+  localStorage.setItem(S+'particles', particlesEnabled);
+  if (particlesEnabled) { initParticles(); } else {
+    cancelAnimationFrame(particlesAnim);
+    const canvas = document.getElementById('particles-canvas');
+    if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  }
+  showToast(particlesEnabled ? 'Particles on' : 'Particles off');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// CURSOR TRAIL
+// ═══════════════════════════════════════════════════════════════════════════════
+
+let cursorTrailEnabled = localStorage.getItem(S+'cursorTrail') === 'true';
+
+function toggleCursorTrail() {
+  cursorTrailEnabled = !cursorTrailEnabled;
+  localStorage.setItem(S+'cursorTrail', cursorTrailEnabled);
+  document.body.classList.toggle('cursor-trail-enabled', cursorTrailEnabled);
+  showToast(cursorTrailEnabled ? 'Cursor trail on' : 'Cursor trail off');
+  
+  if (cursorTrailEnabled) {
+    let trails = [1, 2, 3].map(i => document.getElementById('cursor-trail-' + i));
+    let positions = [{x: 0, y: 0}, {x: 0, y: 0}, {x: 0, y: 0}];
+    document.addEventListener('mousemove', (e) => {
+      positions.unshift({ x: e.clientX, y: e.clientY });
+      positions.pop();
+      trails.forEach((t, i) => {
+        if (t) {
+          t.style.left = positions[i].x - 5 + 'px';
+          t.style.top = positions[i].y - 5 + 'px';
+          t.style.transform = `scale(${1 - i * 0.2})`;
+          t.style.opacity = 0.5 - i * 0.15;
+        }
+      });
+    });
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// BLOBS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function toggleBlobs() {
+  const c = document.querySelector('.blob-container');
+  if (c) {
+    c.style.display = c.style.display === 'none' ? 'block' : 'none';
+    showToast(c.style.display === 'none' ? 'Blobs off' : 'Blobs on');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// 3D TILT CARDS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initTiltCards() {
+  document.querySelectorAll('.md-typeset .grid.cards > ul > li').forEach(card => {
+    card.classList.add('tilt-card');
+    card.addEventListener('mousemove', (e) => {
+      const rect = card.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
+      const rotateX = (y - centerY) / 10;
+      const rotateY = (centerX - x) / 10;
+      card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DEEP LINKS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initDeepLinks() {
+  if (location.hash) {
+    const target = document.querySelector(location.hash);
+    if (target) {
+      setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('deep-link-highlight');
+      }, 500);
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SELECTION POPUP
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initSelection() {
+  const popup = document.getElementById('selection-popup');
+  document.addEventListener('mouseup', (e) => {
+    const sel = window.getSelection();
+    const text = sel.toString().trim();
+    if (text.length > 0 && popup && !popup.contains(e.target)) {
+      const range = sel.getRangeAt(0);
+      const rect = range.getBoundingClientRect();
+      popup.style.left = (rect.left + rect.width / 2 - 80) + 'px';
+      popup.style.top = (rect.top + window.scrollY - 55) + 'px';
+      popup.classList.add('visible');
+    }
+  });
+  document.addEventListener('mousedown', (e) => { if (!popup?.contains(e.target)) popup?.classList.remove('visible'); });
+}
+
+function copySelection() { navigator.clipboard.writeText(window.getSelection().toString()); document.getElementById('selection-popup')?.classList.remove('visible'); showToast('Copied!'); }
+function searchSelection() { document.querySelector('.md-search__input').value = window.getSelection().toString(); document.querySelector('.md-search__input')?.focus(); document.getElementById('selection-popup')?.classList.remove('visible'); }
+function highlightSelection() { const sel = window.getSelection(); if (sel.rangeCount > 0) { const range = sel.getRangeAt(0); const mark = document.createElement('mark'); mark.style.cssText = 'background:linear-gradient(120deg,rgba(255,213,79,0.5),rgba(255,193,7,0.5));padding:0 3px;border-radius:3px;'; try { range.surroundContents(mark); } catch(e) {} } document.getElementById('selection-popup')?.classList.remove('visible'); }
+function speakSelection() { const text = window.getSelection().toString(); if (text && 'speechSynthesis' in window) { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = parseFloat(document.getElementById('tts-speed')?.value || 1); speechSynthesis.speak(u); } document.getElementById('selection-popup')?.classList.remove('visible'); }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// SCROLL ANIMATIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initScrollAnimations() {
+  const els = document.querySelectorAll('.md-content h2, .md-content h3, .md-content .admonition, .md-content pre, .md-content table, .md-content .grid.cards > ul > li');
+  els.forEach(el => el.classList.add('scroll-reveal'));
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('revealed'); });
+  }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+  els.forEach(el => observer.observe(el));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// BOOKMARKS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initBookmarks() { renderBookmarks(); updateBookmarkBtn(); }
+function getBookmarks() { return JSON.parse(localStorage.getItem(S+'bookmarks') || '[]'); }
+function toggleBookmark() {
+  let list = getBookmarks();
+  const url = location.pathname;
+  const idx = list.findIndex(b => b.url === url);
+  if (idx > -1) { list.splice(idx, 1); showToast('Bookmark removed'); }
+  else { list.unshift({ url, title: document.title.replace(/ - .*$/, ''), date: Date.now() }); showToast('Bookmarked! 🔖'); launchConfetti(); if (list.length >= 5) checkAchievement('collector'); }
+  localStorage.setItem(S+'bookmarks', JSON.stringify(list));
+  renderBookmarks();
+  updateBookmarkBtn();
+}
+function updateBookmarkBtn() {
+  const isBookmarked = getBookmarks().some(b => b.url === location.pathname);
+  document.getElementById('bookmark-btn')?.classList.toggle('active', isBookmarked);
+  const icon = document.getElementById('bookmark-icon');
+  if (icon) icon.textContent = isBookmarked ? '⭐' : '🔖';
+}
+function renderBookmarks() {
+  const c = document.getElementById('bookmarks-list');
+  if (!c) return;
+  const list = getBookmarks();
+  if (!list.length) { c.innerHTML = '<div style="text-align:center;padding:1rem;color:var(--md-default-fg-color--light);">🔖 No bookmarks yet</div>'; return; }
+  c.innerHTML = list.map(b => `
+    <div class="bookmark-item" onclick="location.href='${b.url}'">
+      <span>📄</span>
+      <div style="flex:1;min-width:0;"><div style="font-size:0.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${b.title}</div></div>
+      <button onclick="event.stopPropagation();deleteBookmark('${b.url}')" style="background:none;border:none;cursor:pointer;opacity:0.5;">🗑️</button>
+    </div>
+  `).join('');
+}
+function deleteBookmark(url) { localStorage.setItem(S+'bookmarks', JSON.stringify(getBookmarks().filter(b => b.url !== url))); renderBookmarks(); updateBookmarkBtn(); showToast('Deleted'); }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// NOTES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initNotes() {
+  const ta = document.getElementById('page-notes');
+  const status = document.getElementById('notes-status');
+  if (!ta) return;
+  const key = S+'notes_'+location.pathname;
+  ta.value = localStorage.getItem(key) || '';
+  let timeout;
+  ta.addEventListener('input', () => {
+    clearTimeout(timeout);
+    status.textContent = '⏳ Saving...';
+    timeout = setTimeout(() => { localStorage.setItem(key, ta.value); status.textContent = '✅ Saved'; }, 500);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// REACTIONS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initReactions() {
+  const key = S+'reactions_'+location.pathname;
+  const data = JSON.parse(localStorage.getItem(key) || '{}');
+  Object.keys(data).forEach(r => {
+    const el = document.getElementById('count-'+r);
+    const btn = document.querySelector(`[data-reaction="${r}"]`);
+    if (el) el.textContent = data[r].count || 0;
+    if (btn && data[r].active) btn.classList.add('active');
+  });
+}
+function toggleReaction(r) {
+  const key = S+'reactions_'+location.pathname;
+  const data = JSON.parse(localStorage.getItem(key) || '{}');
+  if (!data[r]) data[r] = { count: 0, active: false };
+  if (data[r].active) { data[r].count = Math.max(0, data[r].count - 1); data[r].active = false; }
+  else { data[r].count++; data[r].active = true; launchConfetti(); addXP(2); }
+  localStorage.setItem(key, JSON.stringify(data));
+  document.getElementById('count-'+r).textContent = data[r].count;
+  document.querySelector(`[data-reaction="${r}"]`)?.classList.toggle('active', data[r].active);
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ACCENT COLOR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function initAccentColor() {
+  const saved = localStorage.getItem(S+'accentColor');
+  if (saved) setAccentColor(saved, false);
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('active', s.style.background === saved));
+}
+function setAccentColor(color, save = true) {
+  document.documentElement.style.setProperty('--md-accent-fg-color', color);
+  if (save) { localStorage.setItem(S+'accentColor', color); showToast('Color updated! 🎨'); }
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('active', s.style.background === color));
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TEXT-TO-SPEECH
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function toggleTTS() {
+  if (!('speechSynthesis' in window)) { showToast('Not supported'); return; }
+  if (isSpeaking) { stopTTS(); return; }
+  const content = document.querySelector('.md-content');
+  if (!content) return;
+  const u = new SpeechSynthesisUtterance(content.innerText);
+  u.rate = parseFloat(document.getElementById('tts-speed')?.value || 1);
+  u.onstart = () => { isSpeaking = true; document.getElementById('tts-play').textContent = '⏸️'; };
+  u.onend = () => { isSpeaking = false; document.getElementById('tts-play').textContent = '▶️'; };
+  speechSynthesis.speak(u);
+  showToast('Reading aloud... 🔊');
+}
+function stopTTS() { speechSynthesis.cancel(); isSpeaking = false; document.getElementById('tts-play').textContent = '▶️'; }
+
+document.getElementById('tts-speed')?.addEventListener('input', (e) => { document.getElementById('tts-speed-value').textContent = e.target.value + 'x'; });
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// PANELS & MODALS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function openPremiumPanel() { document.getElementById('premium-panel')?.classList.add('open'); document.getElementById('premium-overlay')?.classList.add('open'); document.body.style.overflow = 'hidden'; }
+function closePremiumPanel() { document.getElementById('premium-panel')?.classList.remove('open'); document.getElementById('premium-overlay')?.classList.remove('open'); document.body.style.overflow = ''; }
+function openShareModal() {
+  const url = encodeURIComponent(location.href);
+  const title = encodeURIComponent(document.title);
+  document.getElementById('share-twitter').href = `https://twitter.com/intent/tweet?url=${url}&text=${title}`;
+  document.getElementById('share-linkedin').href = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`;
+  document.getElementById('share-modal')?.classList.add('open');
+}
+function closeShareModal(e) { if (e && e.target !== e.currentTarget) return; document.getElementById('share-modal')?.classList.remove('open'); }
+function copyPageLink() { navigator.clipboard.writeText(location.href); showToast('Link copied! 🔗'); closeShareModal(); }
+function copyAsMarkdown() { navigator.clipboard.writeText(`[${document.title.replace(/ - .*$/, '')}](${location.href})`); showToast('Markdown copied!'); }
+function citePage() { navigator.clipboard.writeText(`"${document.title.replace(/ - .*$/, '')}" MuzOps Learning Zone. Accessed ${new Date().toLocaleDateString()}. ${location.href}`); showToast('Citation copied! 📎'); }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ACCESSIBILITY
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function toggleDyslexiaMode() { document.body.classList.toggle('dyslexia-mode'); localStorage.setItem(S+'dyslexia', document.body.classList.contains('dyslexia-mode')); showToast(document.body.classList.contains('dyslexia-mode') ? 'Dyslexia mode on' : 'Dyslexia mode off'); }
+function toggleLineFocus() {
+  document.body.classList.toggle('line-focus-mode');
+  localStorage.setItem(S+'lineFocus', document.body.classList.contains('line-focus-mode'));
+  if (document.body.classList.contains('line-focus-mode')) document.addEventListener('mousemove', updateLineFocus);
+  else document.removeEventListener('mousemove', updateLineFocus);
+  showToast(document.body.classList.contains('line-focus-mode') ? 'Line focus on' : 'Line focus off');
+}
+function updateLineFocus(e) {
+  const top = document.querySelector('.line-focus-top');
+  const bottom = document.querySelector('.line-focus-bottom');
+  if (top && bottom) { top.style.height = Math.max(0, e.clientY - 50) + 'px'; bottom.style.height = Math.max(0, window.innerHeight - e.clientY - 50) + 'px'; }
+}
+function toggleHighContrast() { document.body.classList.toggle('high-contrast'); localStorage.setItem(S+'highContrast', document.body.classList.contains('high-contrast')); showToast(document.body.classList.contains('high-contrast') ? 'High contrast on' : 'High contrast off'); }
+function toggleReadingMode() { document.body.classList.toggle('reading-mode'); showToast(document.body.classList.contains('reading-mode') ? 'Reading mode on' : 'Reading mode off'); }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// FONT SIZE
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function changeFontSize(delta) {
+  if (delta === 0) fontSize = 100;
+  else fontSize = Math.min(Math.max(fontSize + delta, 70), 150);
+  document.querySelector('.md-content').style.fontSize = fontSize + '%';
+  localStorage.setItem(S+'fontSize', fontSize);
+  showToast('Font: ' + fontSize + '%');
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// RESTORE PREFERENCES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function restorePrefs() {
+  if (localStorage.getItem(S+'highContrast') === 'true') document.body.classList.add('high-contrast');
+  if (localStorage.getItem(S+'dyslexia') === 'true') document.body.classList.add('dyslexia-mode');
+  if (localStorage.getItem(S+'lineFocus') === 'true') { document.body.classList.add('line-focus-mode'); document.addEventListener('mousemove', updateLineFocus); }
+  if (localStorage.getItem(S+'cursorTrail') === 'true') toggleCursorTrail();
+  if (fontSize !== 100) document.querySelector('.md-content').style.fontSize = fontSize + '%';
+  if (localStorage.getItem(S+'particles') === 'false') { const c = document.getElementById('particles-canvas'); if (c) c.style.display = 'none'; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function printPage() { window.print(); }
+
+function showToast(msg) {
+  const existing = document.querySelector('.toast-msg');
+  if (existing) existing.remove();
+  const t = document.createElement('div');
+  t.className = 'toast-msg';
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--md-default-bg-color);color:var(--md-default-fg-color);padding:0.75rem 1.5rem;border-radius:25px;font-size:0.9rem;box-shadow:0 10px 40px rgba(0,0,0,0.3);z-index:100000;animation:toastIn 0.3s ease;border:1px solid var(--glass-border);';
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(20px)'; t.style.transition = 'all 0.3s'; setTimeout(() => t.remove(), 300); }, 2500);
+}
+
+function launchConfetti() {
+  const canvas = document.getElementById('confetti-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const particles = Array.from({ length: 100 }, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height - canvas.height,
+    r: Math.random() * 6 + 4,
+    color: ['#2dd4bf', '#3b82f6', '#8b5cf6', '#ec4899', '#f97316', '#22c55e'][Math.floor(Math.random() * 6)],
+    tilt: Math.random() * 10 - 5,
+    tiltAngle: 0,
+    tiltInc: Math.random() * 0.1 + 0.05
+  }));
+  let anim;
+  function animate() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.fillStyle = p.color;
+      ctx.ellipse(p.x, p.y, p.r, p.r * 0.6, p.tilt * Math.PI / 180, 0, 2 * Math.PI);
+      ctx.fill();
+      p.y += 3;
+      p.x += Math.sin(p.tiltAngle) * 2;
+      p.tiltAngle += p.tiltInc;
+      p.tilt = Math.sin(p.tiltAngle) * 15;
+      if (p.y > canvas.height) { p.y = -20; p.x = Math.random() * canvas.width; }
+    });
+    anim = requestAnimationFrame(animate);
+  }
+  animate();
+  setTimeout(() => { cancelAnimationFrame(anim); ctx.clearRect(0, 0, canvas.width, canvas.height); }, 3000);
+}
+
+// Add animation keyframe
+const style = document.createElement('style');
+style.textContent = '@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(20px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}';
+document.head.appendChild(style);
   </script>
 {% endblock %}
